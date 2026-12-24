@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from asm import AsmError, assemble
+from asm import AsmError, assemble, encode
 from model.isa import INSTRUCTIONS, decode, immediate
 
 
@@ -31,18 +31,17 @@ def test_known_encodings(source, words):
     assert assemble(source) == words
 
 
-def test_random_operands_round_trip():
+def test_branch_and_jump_offsets_round_trip():
     rng = random.Random(1)
     for name, (fmt, _, _) in INSTRUCTIONS.items():
         if fmt not in ("B", "J"):
             continue
-        for _ in range(50):
-            gap = rng.randrange(1000)
-            operands = "x1, x2, target" if fmt == "B" else "x1, target"
-            forward = assemble(f"{name} {operands}\n" + "nop\n" * gap + "target: nop")
-            assert decode(forward[0]) == name and immediate(forward[0], fmt) == 4 * (gap + 1)
-            backward = assemble("target: nop\n" + "nop\n" * gap + f"{name} {operands}")
-            assert decode(backward[-1]) == name and immediate(backward[-1], fmt) == -4 * (gap + 1) & 0xFFFF_FFFF
+        reach = 1 << (12 if fmt == "B" else 20)
+        operands = ["x1", "x2", "target"] if fmt == "B" else ["x1", "target"]
+        for distance in [-reach, reach - 4, *(rng.randrange(-reach, reach, 4) for _ in range(200))]:
+            word = encode(name, operands, reach, {"target": reach + distance})
+            assert decode(word) == name
+            assert immediate(word, fmt) == distance & 0xFFFF_FFFF
 
 
 @pytest.mark.parametrize(

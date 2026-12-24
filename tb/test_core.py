@@ -41,3 +41,9 @@ def run(testbench, capsys):
 
 def test_directed(capsys):
     run("tb_core", capsys)
+
+
+def test_rv32ui(capsys):
+    """Needs 'make official' first, which builds the programs."""
+    assert len(list((ROOT / "build" / "official" / "rv32ui").glob("*.text"))) >= 41, "run 'make official' first"
+    run("tb_rv32ui", capsys)

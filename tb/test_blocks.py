@@ -17,7 +17,8 @@ def test_block(block):
         sources=[ROOT / "rtl" / "rv32_pkg.sv", ROOT / "rtl" / f"{block}.sv"],
         hdl_toplevel=block,
         build_dir=out,
-        build_args=["--coverage", "--assert", "-Wall", "--x-initial", "unique"],
+        # These simulations are tiny: -O0 saves more compile time than it costs at run time.
+        build_args=["--coverage", "--assert", "-Wall", "--x-initial", "unique", "-CFLAGS", "-O0"],
         timescale=("1ns", "1ps"),
         always=True,
     )

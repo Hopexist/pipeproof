@@ -1,9 +1,6 @@
 BLOCKS := alu regfile imm_gen decoder branch_unit load_store_unit hazard_unit
 JOBS := $(shell getconf _NPROCESSORS_ONLN)
 
-# The block simulations are tiny, so a quick compile beats a fast Verilator runtime.
-export OPT_GLOBAL ?= -O0
-
 .PHONY: lint unit unit-tools $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
 .PHONY: test cov clean regress bugs formal wasm web replay
 

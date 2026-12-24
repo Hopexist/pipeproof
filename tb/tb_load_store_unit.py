@@ -1,7 +1,7 @@
 import cocotb
 
 from lib.isa import CORNERS, MASK32, signed
-from lib.stimulus import check, seeded_rng, settle
+from lib.stimulus import check, compare, seeded_rng, settle
 
 # funct3: (name, bytes, sign-extends)
 LOADS = {0: ("lb", 1, True), 1: ("lh", 2, True), 2: ("lw", 4, False), 4: ("lbu", 1, False), 5: ("lhu", 2, False)}
@@ -55,8 +55,10 @@ async def stores(dut):
                     continue
                 mask = ((1 << size) - 1) << offset
                 check(dut, context, misaligned=0, mem_addr=addr - offset, mem_rmask=0, mem_wmask=mask)
-                written = dut.mem_wdata.value.to_unsigned().to_bytes(4, "little")[offset : offset + size]
-                assert written == data.to_bytes(4, "little")[:size], f"{context}: wrote {written.hex()}"
+                # Lanes outside the write mask carry no meaning, so compare only the stored bytes.
+                low = (1 << 8 * size) - 1
+                stored = dut.mem_wdata.value.to_unsigned() >> 8 * offset & low
+                compare(context, {"stored": stored}, {"stored": data & low})
 
 
 @cocotb.test()

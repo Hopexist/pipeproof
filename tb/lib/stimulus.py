@@ -26,6 +26,9 @@ def unsigned(signal):
 
 
 def check(dut, context, **expected):
-    actual = {name: unsigned(getattr(dut, name)) for name in expected}
+    compare(context, {name: unsigned(getattr(dut, name)) for name in expected}, expected)
+
+
+def compare(context, actual, expected):
     wrong = {n: f"got {actual[n]:#x}, expected {int(expected[n]):#x}" for n in expected if actual[n] != expected[n]}
-    assert not wrong, f"seed={os.environ['PIPEPROOF_SEED']} {context}: {wrong}"
+    assert not wrong, f"PIPEPROOF_SEED={os.environ['PIPEPROOF_SEED']} {context}: {wrong}"

@@ -9,7 +9,7 @@
 | 0 | Toolchain, CI, one passing test with coverage | done |
 | 1 | Verified building blocks | done |
 | 2 | Golden model and assembler | done |
-| 3 | Working pipelined CPU with a scoreboard | not started |
+| 3 | Working pipelined CPU with a scoreboard | done |
 | 4 | Random testing and coverage closure | not started |
 | 5 | Bug injection and formal | not started |
 | 6 | Website running the real RTL, plain styling | not started |

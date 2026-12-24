@@ -3,6 +3,7 @@ import random
 
 import cocotb
 from cocotb.triggers import Timer
+from cocotb.types import LogicArray
 
 
 def seeded_rng():
@@ -19,7 +20,12 @@ async def settle(dut, **inputs):
     await Timer(1, unit="ns")
 
 
+def unsigned(signal):
+    value = signal.value
+    return value.to_unsigned() if isinstance(value, LogicArray) else int(value)  # 1-bit signals are Logic
+
+
 def check(dut, context, **expected):
-    actual = {name: getattr(dut, name).value.to_unsigned() for name in expected}
+    actual = {name: unsigned(getattr(dut, name)) for name in expected}
     wrong = {n: f"got {actual[n]:#x}, expected {int(expected[n]):#x}" for n in expected if actual[n] != expected[n]}
     assert not wrong, f"seed={os.environ['PIPEPROOF_SEED']} {context}: {wrong}"

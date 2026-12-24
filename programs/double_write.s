@@ -1,5 +1,5 @@
 # Back-to-back writes to one register, then a read. The newer value must win.
-# expect: a0=2 a1=2 a2=7 a3=7 a4=5 a5=5 a6=3 a7=3
+# expect: a0=2 a1=2 a2=7 a3=7 a4=5 a5=5 a6=3 a7=3 s3=2 s5=7
     li   s0, 0x10000
     li   t0, 7
     sw   t0, 0(s0)
@@ -16,4 +16,10 @@
     li   a6, 2
     li   a6, 3
     mv   a7, a6
+    li   s2, 1
+    li   s2, 2
+    add  s3, zero, s2       # the same, read through rs2
+    li   s4, 1
+    lw   s4, 0(s0)
+    add  s5, zero, s4
     ecall

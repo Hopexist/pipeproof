@@ -2,6 +2,7 @@ import struct
 from pathlib import Path
 
 import cocotb
+from cocotb import Param
 
 from lib.core_driver import run_program
 
@@ -10,7 +11,7 @@ DATA_BASE = 0x10000
 
 
 @cocotb.test()
-@cocotb.parametrize(name=sorted(p.stem for p in BUILD.glob("*.text")))
+@cocotb.parametrize(name=[Param(p.stem, p.stem) for p in sorted(BUILD.glob("*.text"))])
 async def rv32ui(dut, name):
     raw = (BUILD / f"{name}.text").read_bytes()
     data = BUILD / f"{name}.data"

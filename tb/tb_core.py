@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 import cocotb
+from cocotb import Param
 
 from asm import assemble
 from lib.core_driver import run_program
@@ -16,7 +17,7 @@ def report(line):
 
 
 @cocotb.test()
-@cocotb.parametrize(name=sorted(p.stem for p in PROGRAMS.glob("*.s")))
+@cocotb.parametrize(name=[Param(p.stem, p.stem) for p in sorted(PROGRAMS.glob("*.s"))])
 async def directed(dut, name):
     source = (PROGRAMS / f"{name}.s").read_text()
     board = await run_program(dut, assemble(source))
@@ -33,7 +34,7 @@ STRAIGHT_LINE = ["arithmetic", "shifts_and_compares", "upper_immediates", "memor
 
 
 @cocotb.test()
-@cocotb.parametrize(name=STRAIGHT_LINE)
+@cocotb.parametrize(name=[Param(n, n) for n in STRAIGHT_LINE])
 async def padded_with_nops(dut, name):
     """Three NOPs after each instruction: no forwarding, stall or flush is needed."""
     words = assemble((PROGRAMS / f"{name}.s").read_text())

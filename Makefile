@@ -23,7 +23,7 @@ $(BLOCKS:%=unit-%): unit-%:
 	pytest -q "tb/test_blocks.py::test_block[$*]"
 
 directed:
-	pytest -q tb/test_core.py -k directed
+	pytest -q tb/test_core.py -k "not rv32ui"
 
 test:
 	rm -rf $(filter-out build/official,$(wildcard build/*))

@@ -1,0 +1,50 @@
+"""Builds a design once and runs testbenches on that build."""
+
+import os
+from pathlib import Path
+
+from cocotb_tools.runner import get_results, get_runner
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+SEED = int(os.environ.get("PIPEPROOF_SEED", "1"))
+
+
+def build(top, sources):
+    out = ROOT / "build" / top
+    if "rst_n" in (ROOT / "rtl" / f"{top}.sv").read_text():
+        sources = [*sources, ROOT / "tb" / "coverage_start.sv"]
+    get_runner("verilator").build(
+        sources=sources,
+        hdl_toplevel=top,
+        build_dir=out,
+        defines={"TOP": top},
+        build_args=["--coverage", "--assert", "-Wall", "--x-initial", "unique", "-CFLAGS", "-O0"],
+        timescale=("1ns", "1ps"),
+        always=True,
+    )
+    return out
+
+
+def simulate(top, testbench, seed=SEED, random_init=False):
+    """Run one testbench and return its directory.
+
+    random_init starts every register at a random value, to expose a missing reset. Those runs
+    never count towards coverage, because a random start value is not something a test did.
+    """
+    out = ROOT / "build" / top
+    test_dir = out / testbench / f"seed_{seed}{'_random_init' if random_init else ''}"
+    test_dir.mkdir(parents=True, exist_ok=True)
+    results = get_runner("verilator").test(
+        hdl_toplevel=top,
+        hdl_toplevel_lang="verilog",
+        test_module=testbench,
+        test_dir=test_dir,
+        build_dir=out,
+        plusargs=[f"+verilator+rand+reset+{2 if random_init else 0}", f"+verilator+seed+{seed}"],
+        extra_env={"PIPEPROOF_SEED": str(seed)},
+    )
+    if random_init:
+        (test_dir / "coverage.dat").unlink()
+    ran, failed = get_results(results)
+    assert ran > 0 and failed == 0, f"{testbench} seed {seed}, random_init={random_init}: {failed} of {ran} failed"
+    return test_dir

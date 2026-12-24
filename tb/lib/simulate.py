@@ -34,6 +34,7 @@ def simulate(top, testbench, seed=SEED, random_init=False):
     out = ROOT / "build" / top
     test_dir = out / testbench / f"seed_{seed}{'_random_init' if random_init else ''}"
     test_dir.mkdir(parents=True, exist_ok=True)
+    (test_dir / "results.txt").unlink(missing_ok=True)  # testbenches append to it
     results = get_runner("verilator").test(
         hdl_toplevel=top,
         hdl_toplevel_lang="verilog",

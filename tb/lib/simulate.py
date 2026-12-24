@@ -9,8 +9,13 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SEED = int(os.environ.get("PIPEPROOF_SEED", "1"))
 
 
-def build(top, sources):
-    out = ROOT / "build" / top
+def core_sources():
+    package = ROOT / "rtl" / "rv32_pkg.sv"
+    return [package, *sorted(set((ROOT / "rtl").glob("*.sv")) - {package}), ROOT / "tb" / "core_sva.sv"]
+
+
+def build(top, sources, out=None, waves=False):
+    out = ROOT / "build" / (out or top)
     if "rst_n" in (ROOT / "rtl" / f"{top}.sv").read_text():
         sources = [*sources, ROOT / "tb" / "coverage_start.sv"]
     get_runner("verilator").build(
@@ -18,20 +23,23 @@ def build(top, sources):
         hdl_toplevel=top,
         build_dir=out,
         defines={"TOP": top},
-        build_args=["--coverage", "--assert", "-Wall", "--x-initial", "unique", "-CFLAGS", "-O0"],
+        build_args=["--coverage", "--assert", "-Wall", "--x-initial", "unique", "-CFLAGS", "-O0"]
+        + (["--trace-fst", "--trace-structs"] if waves else []),
+        waves=waves,
         timescale=("1ns", "1ps"),
         always=True,
     )
     return out
 
 
-def simulate(top, testbench, seed=SEED, random_init=False):
+def simulate(top, testbench, seed=SEED, random_init=False, out=None, waves=False, log=False):
     """Run one testbench and return its directory.
 
     random_init starts every register at a random value, to expose a missing reset. Those runs
-    never count towards coverage, because a random start value is not something a test did.
+    never count towards coverage (see merge_coverage.py), because a random start value is not
+    something a test did.
     """
-    out = ROOT / "build" / top
+    out = ROOT / "build" / (out or top)
     test_dir = out / testbench / f"seed_{seed}{'_random_init' if random_init else ''}"
     test_dir.mkdir(parents=True, exist_ok=True)
     for name in ("results.txt", "functional.jsonl"):  # testbenches append to these
@@ -44,10 +52,9 @@ def simulate(top, testbench, seed=SEED, random_init=False):
         build_dir=out,
         plusargs=[f"+verilator+rand+reset+{2 if random_init else 0}", f"+verilator+seed+{seed}"],
         extra_env={"PIPEPROOF_SEED": str(seed)},
+        waves=waves,
+        log_file=test_dir / "sim.log" if log else None,
     )
-    if random_init:
-        (test_dir / "coverage.dat").unlink()
-        (test_dir / "functional.jsonl").unlink(missing_ok=True)
     ran, failed = get_results(results)
     assert ran > 0 and failed == 0, f"{testbench} seed {seed}, random_init={random_init}: {failed} of {ran} failed"
     return test_dir

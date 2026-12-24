@@ -1,7 +1,7 @@
 import pytest
 
 from lib.coverage import ALL_BINS, REQUIRED
-from merge_coverage import ROOT, failures, functional, summarize
+from merge_coverage import ROOT, counted, failures, functional, summarize
 
 
 def point(kind, line, count, hier="TOP.a", file="rtl/a.sv"):
@@ -65,3 +65,9 @@ def test_functional_report_keeps_random_programs_apart():
     assert (report["total"]["hit"], report["random_only"]["hit"]) == (2, 1)
     assert report["total"]["total"] == len(REQUIRED) and len(report["excluded"]) == len(ALL_BINS) - len(REQUIRED)
     assert all(report["excluded"].values())
+
+
+def test_random_start_values_and_replays_are_not_counted():
+    assert counted(ROOT / "build/core/tb_core/seed_1/coverage.dat")
+    assert not counted(ROOT / "build/core/tb_core/seed_1_random_init/coverage.dat")
+    assert not counted(ROOT / "build/replay/tb_random/seed_1/coverage.dat")

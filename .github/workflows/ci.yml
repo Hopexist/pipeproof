@@ -49,7 +49,8 @@ jobs:
           key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
       - run: ./setup.sh
       - run: source env.sh && make official
-      - run: source env.sh && make rv32ui
+      - run: source env.sh && make regress
+      - run: source env.sh && make cov
       - uses: actions/upload-artifact@v7
         if: always()
         with:

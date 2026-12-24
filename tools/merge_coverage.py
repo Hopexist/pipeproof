@@ -92,8 +92,13 @@ def failures(code, functional_report):
     return [f"{gated} line or branch points missed"] * (gated > 0) + [f"{bins} functional bins missed"] * (bins > 0)
 
 
+def counted(path):
+    """Random start values are not something a test did, and a replay repeats a seed."""
+    return "replay" not in path.parts and not path.parent.name.endswith("_random_init")
+
+
 def main():
-    data = sorted(str(p) for p in (ROOT / "build").rglob("coverage.dat"))
+    data = sorted(str(p) for p in (ROOT / "build").rglob("coverage.dat") if counted(p))
     if not data:
         sys.exit("No coverage.dat under build/. Run 'make test' first.")
     reports = ROOT / "reports"
@@ -109,6 +114,7 @@ def main():
     runs = [
         (path.parent.parent.name, json.loads(line))
         for path in sorted((ROOT / "build").rglob("functional.jsonl"))
+        if counted(path)
         for line in path.read_text().splitlines()
     ]
     summary["functional"] = bins = functional(runs)

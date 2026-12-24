@@ -15,7 +15,7 @@ unit:
 	$(MAKE) -k -j$(JOBS) unit-tools $(BLOCKS:%=unit-%)
 
 unit-tools:
-	pytest -q tools model
+	pytest -q tools model tb/lib
 
 $(BLOCKS:%=unit-%): unit-%:
 	pytest -q "tb/test_blocks.py::test_block[$*]"

@@ -74,11 +74,14 @@ class Rv32i:
                 return
         raise RuntimeError(f"no trap within {limit} instructions")
 
+    def fetch(self):
+        index = self.pc // 4
+        return self.program[index] if index < len(self.program) else 0
+
     def step(self):
         if self.halted:
             raise RuntimeError("the core has halted")
-        index = self.pc // 4
-        insn = self.program[index] if index < len(self.program) else 0
+        insn = self.fetch()
         effects = self._execute(insn)
         if effects is None:
             self.halted = True

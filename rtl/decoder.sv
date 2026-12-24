@@ -18,20 +18,87 @@ module decoder
     output logic        is_env,      // ECALL or EBREAK
     output logic        illegal
 );
-  /* verilator lint_off UNUSED */
-  // Stub: replaced once the test has been seen failing.
-  assign rd_addr = '0;
-  assign rs1_addr = '0;
-  assign rs2_addr = '0;
-  assign imm_type = imm_type_e'(0);
-  assign alu_op = alu_op_e'(0);
-  assign alu_a_sel = alu_a_sel_e'(0);
-  assign alu_b_imm = '0;
-  assign is_load = '0;
-  assign is_store = '0;
-  assign is_branch = '0;
-  assign is_jal = '0;
-  assign is_jalr = '0;
-  assign is_env = '0;
-  assign illegal = '0;
+  logic [2:0] funct3;
+  logic [6:0] funct7;
+  logic       has_rd, has_rs1, has_rs2, legal;
+
+  assign funct3 = insn[14:12];
+  assign funct7 = insn[31:25];
+
+  always_comb begin
+    {has_rd, has_rs1, has_rs2} = 3'b000;
+    legal     = 1'b0;
+    imm_type  = IMM_I;
+    alu_op    = ALU_ADD;
+    alu_a_sel = A_RS1;
+    alu_b_imm = 1'b1;
+
+    unique case (insn[6:0])
+      OPC_LUI: begin
+        legal     = 1'b1;
+        has_rd    = 1'b1;
+        imm_type  = IMM_U;
+        alu_a_sel = A_ZERO;
+      end
+      OPC_AUIPC: begin
+        legal     = 1'b1;
+        has_rd    = 1'b1;
+        imm_type  = IMM_U;
+        alu_a_sel = A_PC;
+      end
+      OPC_JAL: begin
+        legal    = 1'b1;
+        has_rd   = 1'b1;
+        imm_type = IMM_J;
+      end
+      OPC_JALR: begin
+        legal             = funct3 == 3'b000;
+        {has_rd, has_rs1} = 2'b11;
+      end
+      OPC_BRANCH: begin
+        legal              = funct3 inside {BR_EQ, BR_NE, BR_LT, BR_GE, BR_LTU, BR_GEU};
+        {has_rs1, has_rs2} = 2'b11;
+        imm_type           = IMM_B;
+      end
+      OPC_LOAD: begin
+        legal             = funct3 inside {MEM_B, MEM_H, MEM_W, MEM_BU, MEM_HU};
+        {has_rd, has_rs1} = 2'b11;
+      end
+      OPC_STORE: begin
+        legal              = funct3 inside {MEM_B, MEM_H, MEM_W};
+        {has_rs1, has_rs2} = 2'b11;
+        imm_type           = IMM_S;
+      end
+      OPC_OP_IMM: begin
+        unique case (funct3)
+          F3_SLL:     legal = funct7 == F7_BASE;
+          F3_SRL_SRA: legal = funct7 inside {F7_BASE, F7_ALT};
+          default:    legal = 1'b1;
+        endcase
+        {has_rd, has_rs1} = 2'b11;
+        // Bit 30 selects SRAI; in the other operations it belongs to the immediate.
+        alu_op = alu_op_e'({funct3 == F3_SRL_SRA && funct7[5], funct3});
+      end
+      OPC_OP: begin
+        legal = funct7 == F7_BASE || (funct7 == F7_ALT && funct3 inside {F3_ADD_SUB, F3_SRL_SRA});
+        {has_rd, has_rs1, has_rs2} = 3'b111;
+        alu_b_imm = 1'b0;
+        alu_op    = alu_op_e'({funct7[5], funct3});
+      end
+      OPC_FENCE:  legal = funct3 == 3'b000;
+      OPC_SYSTEM: legal = insn inside {INSN_ECALL, INSN_EBREAK};
+      default:    legal = 1'b0;
+    endcase
+  end
+
+  assign illegal   = !legal;
+  assign rd_addr   = {5{legal && has_rd}} & insn[11:7];
+  assign rs1_addr  = {5{legal && has_rs1}} & insn[19:15];
+  assign rs2_addr  = {5{legal && has_rs2}} & insn[24:20];
+  assign is_load   = legal && insn[6:0] == OPC_LOAD;
+  assign is_store  = legal && insn[6:0] == OPC_STORE;
+  assign is_branch = legal && insn[6:0] == OPC_BRANCH;
+  assign is_jal    = legal && insn[6:0] == OPC_JAL;
+  assign is_jalr   = legal && insn[6:0] == OPC_JALR;
+  assign is_env    = legal && insn[6:0] == OPC_SYSTEM;
 endmodule

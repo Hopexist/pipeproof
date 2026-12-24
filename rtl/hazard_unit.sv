@@ -22,12 +22,27 @@ module hazard_unit
     output logic       flush_ex,
     output logic       flush_mem
 );
-  /* verilator lint_off UNUSED */
-  // Stub: replaced once the test has been seen failing.
-  assign ex_fwd_rs1 = fwd_sel_e'(0);
-  assign ex_fwd_rs2 = fwd_sel_e'(0);
-  assign stall_if_id = '0;
-  assign flush_id = '0;
-  assign flush_ex = '0;
-  assign flush_mem = '0;
+  logic load_use, redirect, trap;
+
+  assign redirect = ex_valid && ex_redirect;
+  assign trap     = mem_valid && mem_trap;
+  assign load_use = id_valid && ex_valid && ex_is_load && ex_rd != '0
+                    && (ex_rd == id_rs1 || ex_rd == id_rs2);
+
+  // The younger result in MEM wins over WB. x0 is never forwarded.
+  always_comb begin
+    if (mem_valid && mem_rd != '0 && mem_rd == ex_rs1)    ex_fwd_rs1 = FWD_MEM;
+    else if (wb_valid && wb_rd != '0 && wb_rd == ex_rs1)  ex_fwd_rs1 = FWD_WB;
+    else                                                  ex_fwd_rs1 = FWD_NONE;
+
+    if (mem_valid && mem_rd != '0 && mem_rd == ex_rs2)    ex_fwd_rs2 = FWD_MEM;
+    else if (wb_valid && wb_rd != '0 && wb_rd == ex_rs2)  ex_fwd_rs2 = FWD_WB;
+    else                                                  ex_fwd_rs2 = FWD_NONE;
+  end
+
+  // A flush wins over a stall: the stalled instruction is being discarded.
+  assign stall_if_id = load_use && !redirect && !trap;
+  assign flush_id    = redirect || trap;
+  assign flush_ex    = redirect || trap || load_use;
+  assign flush_mem   = trap;
 endmodule

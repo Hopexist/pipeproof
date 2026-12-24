@@ -29,5 +29,5 @@ jobs:
       - name: Post the failing seeds
         if: failure()
         run: |
-          grep -oE 'SEED [0-9]+ FAILED.*' nightly.log | sort -u | sed "s/^/::error::commit ${GITHUB_SHA::7}: /"
+          grep -oE '^SEED [0-9]+ FAILED.*' nightly.log | sort -u | sed "s/^/::error::commit ${GITHUB_SHA::7}: /"
           { echo "### Failed at commit $GITHUB_SHA"; echo '```'; grep -A14 -E '^SEED [0-9]+ FAILED' nightly.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

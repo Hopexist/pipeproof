@@ -6,7 +6,7 @@
 
 | Phase | What you get | Status |
 |---|---|---|
-| 0 | Toolchain, CI, one passing test with coverage | not started |
+| 0 | Toolchain, CI, one passing test with coverage | done |
 | 1 | Verified building blocks | not started |
 | 2 | Golden model and assembler | not started |
 | 3 | Working pipelined CPU with a scoreboard | not started |

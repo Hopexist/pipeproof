@@ -29,6 +29,10 @@ module core
     output logic [31:0] retire_mem_wdata,
     output logic        retire_trap
 );
+  /* verilator lint_off UNUSEDSIGNAL */  // used from build step 3 on
+  logic stall_if_id, flush_id, flush_ex, flush_mem;
+  /* verilator lint_on UNUSEDSIGNAL */
+
   // ---- IF ----
   logic [31:0] if_pc;
   logic [31:0] ex_target;
@@ -105,7 +109,7 @@ module core
   // ---- EX ----
   logic        ex_valid;
   logic [31:0] ex_pc, ex_insn, ex_imm, ex_rs1_data, ex_rs2_data;
-  logic [4:0]  ex_rd;
+  logic [4:0]  ex_rd, ex_rs1, ex_rs2;
   alu_op_e     ex_alu_op;
   alu_a_sel_e  ex_alu_a_sel;
   logic        ex_alu_b_imm, ex_is_load, ex_is_store, ex_is_branch, ex_is_jal, ex_is_jalr, ex_trap;
@@ -118,6 +122,8 @@ module core
     ex_rs1_data  <= id_rs1_data;
     ex_rs2_data  <= id_rs2_data;
     ex_rd        <= id_rd;
+    ex_rs1       <= id_rs1;
+    ex_rs2       <= id_rs2;
     ex_alu_op    <= id_alu_op;
     ex_alu_a_sel <= id_alu_a_sel;
     ex_alu_b_imm <= id_alu_b_imm;
@@ -129,14 +135,23 @@ module core
     ex_trap      <= id_is_env || id_illegal;
   end
 
+  fwd_sel_e    ex_fwd_rs1, ex_fwd_rs2;
   logic [31:0] ex_rs1_value, ex_rs2_value, ex_alu_a, ex_alu_b, ex_alu_result;
   logic [31:0] ex_pc_plus_4, ex_result, ex_next_pc;
   logic        ex_taken, ex_misaligned;
-
-  assign ex_rs1_value = ex_rs1_data;
-  assign ex_rs2_value = ex_rs2_data;
+  logic [31:0] mem_result;
 
   always_comb begin
+    unique case (ex_fwd_rs1)
+      FWD_MEM: ex_rs1_value = mem_result;
+      FWD_WB:  ex_rs1_value = wb_wdata;
+      default: ex_rs1_value = ex_rs1_data;
+    endcase
+    unique case (ex_fwd_rs2)
+      FWD_MEM: ex_rs2_value = mem_result;
+      FWD_WB:  ex_rs2_value = wb_wdata;
+      default: ex_rs2_value = ex_rs2_data;
+    endcase
     unique case (ex_alu_a_sel)
       A_PC:    ex_alu_a = ex_pc;
       A_ZERO:  ex_alu_a = '0;
@@ -173,7 +188,6 @@ module core
   // ---- MEM ----
   logic        mem_valid, mem_is_load, mem_is_store, mem_early_trap, mem_misaligned, mem_trap;
   logic [31:0] mem_pc, mem_insn, mem_next_pc, mem_store_data, mem_load_data, mem_lanes;
-  logic [31:0] mem_result;
   logic [4:0]  mem_rd;
 
   always_ff @(posedge clk) begin
@@ -249,4 +263,28 @@ module core
   assign retire_mem_rdata = wb_mem_rdata;
   assign retire_mem_wdata = wb_mem_wdata;
   assign retire_trap      = wb_trap;
+
+  // ---- Hazards ----
+  hazard_unit hazard_unit_i (
+      .id_valid,
+      .id_rs1,
+      .id_rs2,
+      .ex_valid,
+      .ex_rs1,
+      .ex_rs2,
+      .ex_rd,
+      .ex_is_load,
+      .ex_redirect(1'b0),
+      .mem_valid,
+      .mem_rd,
+      .mem_trap(1'b0),
+      .wb_valid,
+      .wb_rd,
+      .ex_fwd_rs1,
+      .ex_fwd_rs2,
+      .stall_if_id,
+      .flush_id,
+      .flush_ex,
+      .flush_mem
+  );
 endmodule

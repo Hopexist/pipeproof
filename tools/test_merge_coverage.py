@@ -1,6 +1,6 @@
 import pytest
 
-from merge_coverage import summarize
+from merge_coverage import ROOT, summarize
 
 
 def point(kind, line, count, hier="TOP.a", file="rtl/a.sv"):
@@ -26,8 +26,13 @@ def test_reports_each_file_and_what_was_missed():
     report = summarize(text)
     assert report["files"]["rtl/a.sv"]["line"]["percent"] == 100.0
     assert report["files"]["rtl/b.sv"]["branch"]["percent"] == 0.0
-    # Toggle is reported but not gated, so it is left out of the list.
-    assert report["missed"] == ["rtl/b.sv:7 branch block"]
+    assert report["missed"] == {"gated": ["rtl/b.sv:7 branch block"], "not_gated": ["rtl/a.sv:9 toggle block"]}
+
+
+def test_missed_points_are_sorted_by_line_and_use_repo_paths():
+    file = str(ROOT / "rtl" / "a.sv")
+    text = point("toggle", 10, 0, file=file) + point("toggle", 9, 0, file=file)
+    assert summarize(text)["missed"]["not_gated"] == ["rtl/a.sv:9 toggle block", "rtl/a.sv:10 toggle block"]
 
 
 @pytest.mark.parametrize("text", ["", "garbage\n"])

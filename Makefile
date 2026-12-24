@@ -1,13 +1,24 @@
-RTL := $(wildcard rtl/*.sv)
+BLOCKS := alu regfile imm_gen decoder branch_unit load_store_unit hazard_unit
+JOBS := $(shell getconf _NPROCESSORS_ONLN)
 
-.PHONY: lint unit test cov clean regress bugs formal wasm web replay
+.PHONY: lint unit unit-tools $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
+.PHONY: test cov clean regress bugs formal wasm web replay
 
-lint:
-	verilator --lint-only --assert -Wall $(RTL)
+lint: $(BLOCKS:%=lint-%)
 
+$(BLOCKS:%=lint-%): lint-%:
+	verilator --lint-only --assert -Wall --top-module $* rtl/rv32_pkg.sv rtl/$*.sv
+
+# One pytest process per block, so the builds run side by side.
 unit:
 	rm -rf build
-	pytest -ra tb tools
+	$(MAKE) -k -j$(JOBS) unit-tools $(BLOCKS:%=unit-%)
+
+unit-tools:
+	pytest -q tools
+
+$(BLOCKS:%=unit-%): unit-%:
+	pytest -q "tb/test_blocks.py::test_block[$*]"
 
 test: unit
 

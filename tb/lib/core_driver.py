@@ -7,7 +7,7 @@ from lib.scoreboard import Scoreboard
 from lib.stimulus import seeded_rng, unsigned
 from model.rv32i import Retire
 
-DRAIN = 0  # the core does not halt yet, so stop watching at the trap
+DRAIN = 10  # cycles watched after the trap, when nothing more may happen
 
 
 def lanes(mask):

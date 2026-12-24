@@ -1,4 +1,5 @@
 // Five-stage pipeline: IF, ID, EX, MEM, WB. Branches resolve in EX and are predicted not taken.
+// Traps travel with their instruction and take effect in MEM, where the last cause is known.
 module core
   import rv32_pkg::*;
 (
@@ -29,9 +30,8 @@ module core
     output logic [31:0] retire_mem_wdata,
     output logic        retire_trap
 );
-  /* verilator lint_off UNUSEDSIGNAL */  // flush_mem is used from build step 5 on
   logic stall_if_id, flush_id, flush_ex, flush_mem;
-  /* verilator lint_on UNUSEDSIGNAL */
+  logic halted;
 
   // ---- IF ----
   logic [31:0] if_pc;
@@ -43,7 +43,7 @@ module core
   always_ff @(posedge clk) begin
     if (!rst_n)                       if_pc <= '0;
     else if (ex_redirect)             if_pc <= ex_target;
-    else if (!stall_if_id)            if_pc <= if_pc + 32'd4;
+    else if (!stall_if_id && !halted) if_pc <= if_pc + 32'd4;
   end
 
   // ---- ID ----
@@ -54,7 +54,7 @@ module core
     if (!rst_n || flush_id) begin
       id_valid <= 1'b0;
     end else if (!stall_if_id) begin
-      id_valid <= 1'b1;
+      id_valid <= !halted;
       id_pc    <= if_pc;
       id_insn  <= imem_rdata;
     end
@@ -195,7 +195,7 @@ module core
   logic [4:0]  mem_rd;
 
   always_ff @(posedge clk) begin
-    mem_valid      <= rst_n && ex_valid;
+    mem_valid      <= rst_n && !flush_mem && ex_valid;
     mem_pc         <= ex_pc;
     mem_insn       <= ex_insn;
     mem_next_pc    <= ex_next_pc;
@@ -226,6 +226,12 @@ module core
 
   always_comb begin
     for (int i = 0; i < 4; i++) mem_lanes[8*i+:8] = {8{dmem_rmask[i] || dmem_wmask[i]}};
+  end
+
+  // The core stays halted until reset.
+  always_ff @(posedge clk) begin
+    if (!rst_n)                     halted <= 1'b0;
+    else if (mem_valid && mem_trap) halted <= 1'b1;
   end
 
   // ---- WB ----
@@ -281,7 +287,7 @@ module core
       .ex_redirect,
       .mem_valid,
       .mem_rd,
-      .mem_trap(1'b0),
+      .mem_trap,
       .wb_valid,
       .wb_rd,
       .ex_fwd_rs1,

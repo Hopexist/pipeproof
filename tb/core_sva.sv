@@ -11,11 +11,14 @@ module core_sva (
     input logic        ex_valid,
     input logic        ex_redirect,
     input logic        mem_valid,
+    input logic        mem_trap,
     input logic        wb_valid,
+    input logic        halted,
     input logic        rf_write,
     input logic        stall_if_id,
     input logic        flush_id,
     input logic        flush_ex,
+    input logic        flush_mem,
     input logic [3:0]  dmem_rmask,
     input logic [3:0]  dmem_wmask,
     input logic        retire_valid,
@@ -43,6 +46,13 @@ module core_sva (
   // A flush empties the slot entering the stage.
   a_flush_id: assert property (@(posedge clk) disable iff (!rst_n) flush_id |=> !id_valid);
   a_flush_ex: assert property (@(posedge clk) disable iff (!rst_n) flush_ex |=> !ex_valid);
+  a_flush_mem: assert property (@(posedge clk) disable iff (!rst_n) flush_mem |=> !mem_valid);
+
+  // After a trap the core fetches nothing more.
+  a_trap_halts: assert property (@(posedge clk) disable iff (!rst_n)
+      mem_valid && mem_trap |=> halted);
+  a_halt_stays_empty: assert property (@(posedge clk) disable iff (!rst_n)
+      halted |=> halted && !id_valid);
 
   // The retire order rises by exactly 1.
   a_order: assert property (@(posedge clk) disable iff (!rst_n)

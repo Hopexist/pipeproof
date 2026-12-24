@@ -9,26 +9,6 @@ from lib.core_driver import run_program
 PROGRAMS = Path(__file__).resolve().parent.parent / "programs"
 
 
-# Programs the pipeline can run so far; the rest need a later build step.
-READY = [
-    "arithmetic",
-    "shifts_and_compares",
-    "upper_immediates",
-    "x0_write",
-    "cpi_straight",
-    "memory",
-    "load_store",
-    "double_write",
-    "cpi_load_use",
-    "branches",
-    "loop_and_calls",
-    "load_branch",
-    "flushed_traps",
-    "stall_behind_branch",
-    "cpi_loop",
-]
-
-
 def report(line):
     """test_core.py prints this file, because pytest hides the simulator's own output."""
     with open("results.txt", "a") as file:
@@ -36,7 +16,7 @@ def report(line):
 
 
 @cocotb.test()
-@cocotb.parametrize(name=READY)
+@cocotb.parametrize(name=sorted(p.stem for p in PROGRAMS.glob("*.s")))
 async def directed(dut, name):
     source = (PROGRAMS / f"{name}.s").read_text()
     board = await run_program(dut, assemble(source))

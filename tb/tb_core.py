@@ -16,6 +16,10 @@ READY = [
     "upper_immediates",
     "x0_write",
     "cpi_straight",
+    "memory",
+    "load_store",
+    "double_write",
+    "cpi_load_use",
 ]
 
 

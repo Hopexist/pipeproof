@@ -3,11 +3,16 @@
 module core_sva (
     input logic        clk,
     input logic        rst_n,
+    input logic [31:0] if_pc,
     input logic        id_valid,
+    input logic [31:0] id_pc,
+    input logic [31:0] id_insn,
     input logic        ex_valid,
     input logic        mem_valid,
     input logic        wb_valid,
     input logic        rf_write,
+    input logic        stall_if_id,
+    input logic        flush_ex,
     input logic [3:0]  dmem_rmask,
     input logic [3:0]  dmem_wmask,
     input logic        retire_valid,
@@ -23,6 +28,15 @@ module core_sva (
   a_empty_id_to_ex: assert property (@(posedge clk) disable iff (!rst_n) !id_valid |=> !ex_valid);
   a_empty_ex_to_mem: assert property (@(posedge clk) disable iff (!rst_n) !ex_valid |=> !mem_valid);
   a_empty_mem_to_wb: assert property (@(posedge clk) disable iff (!rst_n) !mem_valid |=> !wb_valid);
+
+  // A stall holds the PC and IF/ID, and sends an empty slot into EX.
+  a_stall_holds_pc: assert property (@(posedge clk) disable iff (!rst_n)
+      stall_if_id |=> $stable(if_pc));
+  a_stall_holds_id: assert property (@(posedge clk) disable iff (!rst_n)
+      stall_if_id |=> $stable(id_valid) && $stable(id_pc) && $stable(id_insn));
+
+  // A flush empties the slot entering the stage.
+  a_flush_ex: assert property (@(posedge clk) disable iff (!rst_n) flush_ex |=> !ex_valid);
 
   // The retire order rises by exactly 1.
   a_order: assert property (@(posedge clk) disable iff (!rst_n)

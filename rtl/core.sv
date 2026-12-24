@@ -29,7 +29,7 @@ module core
     output logic [31:0] retire_mem_wdata,
     output logic        retire_trap
 );
-  /* verilator lint_off UNUSEDSIGNAL */  // used from build step 3 on
+  /* verilator lint_off UNUSEDSIGNAL */  // flush_id is used from build step 4 on, flush_mem from 5
   logic stall_if_id, flush_id, flush_ex, flush_mem;
   /* verilator lint_on UNUSEDSIGNAL */
 
@@ -41,7 +41,7 @@ module core
 
   always_ff @(posedge clk) begin
     if (!rst_n)                       if_pc <= '0;
-    else                              if_pc <= if_pc + 32'd4;
+    else if (!stall_if_id)            if_pc <= if_pc + 32'd4;
   end
 
   // ---- ID ----
@@ -51,7 +51,7 @@ module core
   always_ff @(posedge clk) begin
     if (!rst_n) begin
       id_valid <= 1'b0;
-    end else begin
+    end else if (!stall_if_id) begin
       id_valid <= 1'b1;
       id_pc    <= if_pc;
       id_insn  <= imem_rdata;
@@ -115,7 +115,7 @@ module core
   logic        ex_alu_b_imm, ex_is_load, ex_is_store, ex_is_branch, ex_is_jal, ex_is_jalr, ex_trap;
 
   always_ff @(posedge clk) begin
-    ex_valid     <= rst_n && id_valid;
+    ex_valid     <= rst_n && !flush_ex && id_valid;
     ex_pc        <= id_pc;
     ex_insn      <= id_insn;
     ex_imm       <= id_imm;

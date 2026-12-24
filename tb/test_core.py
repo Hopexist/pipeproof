@@ -36,12 +36,24 @@ def test_rv32ui(capsys):
     run("tb_rv32ui", capsys)
 
 
-def test_nothing_is_covered_before_reset_ends(capsys):
-    data = simulate("core", "tb_reset") / "coverage.dat"
-    early = [f"{f['f']}:{f['l']} {kind_of(f)} {f['o']}" for f, count in parse(data.read_text()) if count]
+def covered_by(testbench):
+    data = simulate("core", testbench) / "coverage.dat"
+    points = [f"{f['f']}:{f['l']} {kind_of(f)} {f['o']}" for f, count in parse(data.read_text()) if count]
     data.unlink()
+    return points
+
+
+def test_nothing_is_covered_before_reset_ends(capsys):
+    early = covered_by("tb_reset")
     with capsys.disabled():
         print(f"\npoints covered by reset alone: {len(early)}", *early[:12], sep="\n  ")
+    assert not early
+
+
+def test_a_later_reset_does_not_cover_the_memory_inputs(capsys):
+    early = [point for point in covered_by("tb_second_reset") if "mem_rdata" in point]
+    with capsys.disabled():
+        print(f"\nmemory input points covered by a second reset: {len(early)}", *early[:4], sep="\n  ")
     assert not early
 
 

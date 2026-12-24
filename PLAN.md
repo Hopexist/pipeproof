@@ -10,7 +10,7 @@
 | 1 | Verified building blocks | done |
 | 2 | Golden model and assembler | done |
 | 3 | Working pipelined CPU with a scoreboard | done |
-| 4 | Random testing and coverage closure | done |
+| 4 | Random testing and coverage closure | done, except that the nightly run is set up but has not run on its schedule yet (it needs to be on `main`) |
 | 5 | Bug injection and formal | not started |
 | 6 | Website running the real RTL, plain styling | not started |
 | 7 | UI/UX pass with Claude Code plugins | not started |

@@ -1,6 +1,7 @@
 """Runs a program on the core, with both memories in Python, and scores every cycle."""
 
 import json
+import os
 from dataclasses import fields
 
 from cocotb.clock import Clock
@@ -37,6 +38,16 @@ def retired(dut):
     )
 
 
+async def reset(dut, rng):
+    """Two cycles in reset, with garbage on the inputs, or 0 if the run counts towards coverage."""
+    garbage = [rng.getrandbits(32) for _ in range(2)]
+    dut.rst_n.value = 0
+    dut.imem_rdata.value, dut.dmem_rdata.value = garbage if os.environ["PIPEPROOF_RANDOM_INIT"] == "1" else (0, 0)
+    for _ in range(2):
+        await FallingEdge(dut.clk)
+    dut.rst_n.value = 1
+
+
 async def run_program(dut, program, data=None):
     """Return the scoreboard of a finished run. Any difference from the model raises Mismatch.
 
@@ -47,13 +58,8 @@ async def run_program(dut, program, data=None):
     board, collector = Scoreboard(program, data), Collector()
     pipe = [getattr(dut, field.name) for field in fields(Pipe)]
     dmem = dict(data or {})
-    dut.rst_n.value = 0
-    dut.imem_rdata.value = rng.getrandbits(32)
-    dut.dmem_rdata.value = rng.getrandbits(32)
     Clock(dut.clk, 10, unit="ns").start()
-    for _ in range(2):
-        await FallingEdge(dut.clk)
-    dut.rst_n.value = 1
+    await reset(dut, rng)
 
     cycle, last = 0, None
     while True:

@@ -51,7 +51,7 @@ def simulate(top, testbench, seed=SEED, random_init=False, out=None, waves=False
         test_dir=test_dir,
         build_dir=out,
         plusargs=[f"+verilator+rand+reset+{2 if random_init else 0}", f"+verilator+seed+{seed}"],
-        extra_env={"PIPEPROOF_SEED": str(seed)},
+        extra_env={"PIPEPROOF_SEED": str(seed), "PIPEPROOF_RANDOM_INIT": str(int(random_init))},
         waves=waves,
         log_file=test_dir / "sim.log" if log else None,
     )

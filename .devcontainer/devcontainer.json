@@ -1,0 +1,5 @@
+{
+  "name": "PipeProof",
+  "build": { "dockerfile": "Dockerfile" },
+  "postCreateCommand": "./setup.sh"
+}

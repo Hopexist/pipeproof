@@ -18,6 +18,14 @@ module decoder
     output logic        is_env,      // ECALL or EBREAK
     output logic        illegal
 );
+  localparam logic [31:0] INSN_ECALL  = 32'h0000_0073;
+  localparam logic [31:0] INSN_EBREAK = 32'h0010_0073;
+  localparam logic [6:0]  F7_BASE     = 7'b0000000;
+  localparam logic [6:0]  F7_ALT      = 7'b0100000;
+  localparam logic [2:0]  F3_ADD_SUB  = 3'b000;
+  localparam logic [2:0]  F3_SLL      = 3'b001;
+  localparam logic [2:0]  F3_SRL_SRA  = 3'b101;
+
   logic [2:0] funct3;
   logic [6:0] funct7;
   logic       has_rd, has_rs1, has_rs2, legal;

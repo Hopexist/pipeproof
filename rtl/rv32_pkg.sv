@@ -47,12 +47,4 @@ package rv32_pkg;
   typedef enum logic [2:0] {IMM_I, IMM_S, IMM_B, IMM_U, IMM_J} imm_type_e;
   typedef enum logic [1:0] {A_RS1, A_PC, A_ZERO} alu_a_sel_e;
   typedef enum logic [1:0] {FWD_NONE, FWD_MEM, FWD_WB} fwd_sel_e;
-
-  localparam logic [31:0] INSN_ECALL  = 32'h0000_0073;
-  localparam logic [31:0] INSN_EBREAK = 32'h0010_0073;
-  localparam logic [6:0]  F7_BASE     = 7'b0000000;
-  localparam logic [6:0]  F7_ALT      = 7'b0100000;
-  localparam logic [2:0]  F3_ADD_SUB  = 3'b000;
-  localparam logic [2:0]  F3_SLL      = 3'b001;
-  localparam logic [2:0]  F3_SRL_SRA  = 3'b101;
 endpackage

@@ -1,0 +1,8 @@
+.tools/
+.venv/
+build/
+reports/
+__pycache__/
+.pytest_cache/
+.claude-flow/
+.superpowers/

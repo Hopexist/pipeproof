@@ -39,7 +39,7 @@ rv32ui:
 	pytest -q tb/test_core.py -k rv32ui
 
 cov:
-	python tools/merge_coverage.py
+	PYTHONPATH=.:tb:tools python tools/merge_coverage.py
 
 clean:
 	rm -rf build reports

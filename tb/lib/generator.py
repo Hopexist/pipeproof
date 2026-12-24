@@ -8,7 +8,7 @@ import random
 from dataclasses import dataclass
 
 from asm import ABI_NAMES, assemble
-from lib.coverage import CONSUMERS, PRODUCERS
+from lib.coverage import REQUIRED
 from model.isa import BRANCHES, CORNERS, LOADS, MASK32, STORES, signed
 from model.rv32i import ACCESS_BYTES, IMMEDIATE_OPERATIONS, OPERATIONS
 
@@ -20,6 +20,9 @@ BASE, COUNTER = "s0", "s1"  # never in the pool
 # Sorted, because the order of a set differs from one Python process to the next.
 REG_OPS, IMM_OPS = sorted(OPERATIONS), sorted(IMMEDIATE_OPERATIONS)
 BRANCH_OPS, LOAD_OPS, STORE_OPS = sorted(BRANCHES), sorted(LOADS), sorted(STORES)
+
+# (producer, consumer, operand, distance) of every dependency that can happen.
+PAIRS = [(w[1], w[3], w[4], int(w[6])) for w in map(str.split, REQUIRED) if w[0] == "dependency"]
 
 
 @dataclass(frozen=True)
@@ -54,8 +57,8 @@ class _Generator:
         for register in self.pool:
             self.emit(f"addi {register}, zero, {self.imm()}")
         blocks = [self.pair, self.simple, self.forward_branch, self.loop, self.double_write, self.load_store, self.corner]
-        for _ in range(self.rng.randint(25, 45)):
-            self.rng.choices(blocks, [10, 4, 3, 2, 2, 1, 2])[0]()
+        for _ in range(self.rng.randint(40, 60)):
+            self.rng.choices(blocks, [20, 4, 3, 2, 2, 1, 2])[0]()
         end = self.trap()
         for register in self.rng.sample(self.pool, 2):  # younger than the trap: must have no effect
             self.emit(f"addi {register}, {register}, 1")
@@ -178,9 +181,7 @@ class _Generator:
 
     def pair(self):
         """One instruction that uses the result of another, one to three instructions later."""
-        consumer, producer = self.rng.choice(CONSUMERS), self.rng.choice(PRODUCERS)
-        operand = "rs1" if consumer in ("load", "jalr") else self.rng.choice(["rs1", "rs2", "both"])
-        distance = self.rng.randint(1, 3)
+        producer, consumer, operand, distance = self.rng.choice(PAIRS)
         needs_address = consumer == "load" or (consumer == "store" and operand != "rs2")
         if needs_address and producer == "link" and self.base:
             producer = "alu"

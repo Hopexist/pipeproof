@@ -53,7 +53,7 @@ clean:
 # Everything, with 500 seeds. Run 'make official' first.
 regress: SEEDS = 500
 regress:
-	$(MAKE) test RV32UI=1
+	$(MAKE) test RV32UI=1 SEEDS=$(SEEDS)
 
 replay:
 	PIPEPROOF_SEED=$(or $(SEED),$(error usage: make replay SEED=n)) pytest -q -rP tb/test_replay.py

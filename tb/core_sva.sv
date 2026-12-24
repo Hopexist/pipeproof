@@ -1,4 +1,5 @@
 // Checks on the inside of the core. Bound to it for simulation only.
+// Together, the flush and "empty" checks show that a flushed instruction can never retire.
 /* verilator coverage_off */
 module core_sva (
     input logic        clk,
@@ -8,10 +9,12 @@ module core_sva (
     input logic [31:0] id_pc,
     input logic [31:0] id_insn,
     input logic        ex_valid,
+    input logic        ex_redirect,
     input logic        mem_valid,
     input logic        wb_valid,
     input logic        rf_write,
     input logic        stall_if_id,
+    input logic        flush_id,
     input logic        flush_ex,
     input logic [3:0]  dmem_rmask,
     input logic [3:0]  dmem_wmask,
@@ -19,6 +22,8 @@ module core_sva (
     input logic [63:0] retire_order
 );
   // An invalid slot has no side effects.
+  a_invalid_ex_no_redirect: assert property (@(posedge clk) disable iff (!rst_n)
+      !ex_valid |-> !ex_redirect);
   a_invalid_mem_no_access: assert property (@(posedge clk) disable iff (!rst_n)
       !mem_valid |-> dmem_rmask == '0 && dmem_wmask == '0);
   a_invalid_wb_no_write: assert property (@(posedge clk) disable iff (!rst_n)
@@ -36,6 +41,7 @@ module core_sva (
       stall_if_id |=> $stable(id_valid) && $stable(id_pc) && $stable(id_insn));
 
   // A flush empties the slot entering the stage.
+  a_flush_id: assert property (@(posedge clk) disable iff (!rst_n) flush_id |=> !id_valid);
   a_flush_ex: assert property (@(posedge clk) disable iff (!rst_n) flush_ex |=> !ex_valid);
 
   // The retire order rises by exactly 1.

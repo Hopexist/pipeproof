@@ -20,6 +20,12 @@ READY = [
     "load_store",
     "double_write",
     "cpi_load_use",
+    "branches",
+    "loop_and_calls",
+    "load_branch",
+    "flushed_traps",
+    "stall_behind_branch",
+    "cpi_loop",
 ]
 
 

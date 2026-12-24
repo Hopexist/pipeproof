@@ -1,4 +1,4 @@
-// Five-stage pipeline: IF, ID, EX, MEM, WB.
+// Five-stage pipeline: IF, ID, EX, MEM, WB. Branches resolve in EX and are predicted not taken.
 module core
   import rv32_pkg::*;
 (
@@ -29,18 +29,20 @@ module core
     output logic [31:0] retire_mem_wdata,
     output logic        retire_trap
 );
-  /* verilator lint_off UNUSEDSIGNAL */  // flush_id is used from build step 4 on, flush_mem from 5
+  /* verilator lint_off UNUSEDSIGNAL */  // flush_mem is used from build step 5 on
   logic stall_if_id, flush_id, flush_ex, flush_mem;
   /* verilator lint_on UNUSEDSIGNAL */
 
   // ---- IF ----
   logic [31:0] if_pc;
+  logic        ex_redirect;
   logic [31:0] ex_target;
 
   assign imem_addr = if_pc;
 
   always_ff @(posedge clk) begin
     if (!rst_n)                       if_pc <= '0;
+    else if (ex_redirect)             if_pc <= ex_target;
     else if (!stall_if_id)            if_pc <= if_pc + 32'd4;
   end
 
@@ -49,7 +51,7 @@ module core
   logic [31:0] id_pc, id_insn;
 
   always_ff @(posedge clk) begin
-    if (!rst_n) begin
+    if (!rst_n || flush_id) begin
       id_valid <= 1'b0;
     end else if (!stall_if_id) begin
       id_valid <= 1'b1;
@@ -184,6 +186,8 @@ module core
   assign ex_pc_plus_4 = ex_pc + 32'd4;
   assign ex_result    = ex_is_jal || ex_is_jalr ? ex_pc_plus_4 : ex_alu_result;
   assign ex_next_pc   = ex_taken ? ex_target : ex_pc_plus_4;
+  // A jump to a misaligned target traps instead of redirecting.
+  assign ex_redirect  = ex_valid && ex_taken && !ex_misaligned;
 
   // ---- MEM ----
   logic        mem_valid, mem_is_load, mem_is_store, mem_early_trap, mem_misaligned, mem_trap;
@@ -274,7 +278,7 @@ module core
       .ex_rs2,
       .ex_rd,
       .ex_is_load,
-      .ex_redirect(1'b0),
+      .ex_redirect,
       .mem_valid,
       .mem_rd,
       .mem_trap(1'b0),

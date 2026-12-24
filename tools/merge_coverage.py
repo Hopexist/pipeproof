@@ -22,6 +22,7 @@ def parse(text):
         if not match:
             raise ValueError(f"unrecognized coverage line: {line!r}")
         fields = dict(f.split("\x02", 1) for f in match[1].split("\x01") if f)
+        fields["f"] = fields["f"].removeprefix(f"{ROOT}/").removeprefix(f"{ROOT}\\").replace("\\", "/")
         hits[tuple(sorted((k, v) for k, v in fields.items() if k != "h"))] += int(match[2])
     if not hits:
         raise ValueError("no coverage points found")
@@ -43,13 +44,17 @@ def percentages(points):
 
 def summarize(text):
     points = parse(text)
-    missed = [f for f, n in points if n == 0 and kind_of(f) in GATED]
+    missed = {"gated": [], "not_gated": []}
+    for f, n in sorted(points, key=lambda p: (p[0]["f"], int(p[0]["l"]), p[0]["o"])):
+        if n == 0:
+            group = "gated" if kind_of(f) in GATED else "not_gated"
+            missed[group].append(f"{f['f']}:{f['l']} {kind_of(f)} {f['o']}")
     return {
         "total": percentages(points),
         "files": {
             name: percentages([p for p in points if p[0]["f"] == name]) for name in sorted({f["f"] for f, _ in points})
         },
-        "missed": sorted(f"{f['f']}:{f['l']} {kind_of(f)} {f['o']}" for f in missed),
+        "missed": missed,
     }
 
 
@@ -70,7 +75,8 @@ def main():
     (reports / "coverage.json").write_text(json.dumps(summary, indent=2) + "\n")
     for name, kinds in {**summary["files"], "TOTAL": summary["total"]}.items():
         print(Path(name).name, *(f"{kind} {c['hit']}/{c['total']}" for kind, c in kinds.items()), sep="  ")
-    print("missed:", *(summary["missed"] or ["nothing"]), sep="\n  ")
+    for group, points in summary["missed"].items():
+        print(f"missed, {group.replace('_', ' ')}: {len(points)}", *points, sep="\n  ")
 
 
 if __name__ == "__main__":

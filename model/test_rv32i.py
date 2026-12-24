@@ -15,6 +15,13 @@ def run(source, limit=10_000):
     return cpu, list(cpu.run(limit))
 
 
+def state_of(cpu, name):
+    """A register, or the memory word at an address such as 0x10000."""
+    if name in REGISTERS:
+        return cpu.regs[REGISTERS[name]]
+    return sum(cpu.dmem.get(int(name, 0) + i, 0) << 8 * i for i in range(4))
+
+
 @pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: p.stem)
 def test_directed_program(path):
     source = path.read_text()
@@ -23,7 +30,7 @@ def test_directed_program(path):
     cpu, trace = run(source)
     assert cpu.halted and trace[-1].trap
     assert (decode(trace[-1].insn) or "illegal") == cause
-    actual = {name: hex(cpu.regs[REGISTERS[name]]) for name in expected}
+    actual = {name: hex(state_of(cpu, name)) for name in expected}
     assert actual == {name: hex(int(value, 0)) for name, value in expected.items()}
 
 

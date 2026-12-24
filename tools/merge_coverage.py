@@ -9,10 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 POINT = re.compile(r"C '(.*)' (\d+)")
+GATED = ("line", "branch")
 
 
-def summarize(text):
-    """Count hit and total points per kind in Verilator's coverage.dat text."""
+def parse(text):
+    """Map each coverage point to its hit count, adding up instances of the same module."""
     hits = defaultdict(int)
     for line in text.splitlines():
         if not line or line.startswith("#"):
@@ -21,19 +22,35 @@ def summarize(text):
         if not match:
             raise ValueError(f"unrecognized coverage line: {line!r}")
         fields = dict(f.split("\x02", 1) for f in match[1].split("\x01") if f)
-        kind = fields["page"].split("/")[0].removeprefix("v_")
-        # Drop the hierarchy so instances of one module share a point.
-        key = (kind, *sorted((k, v) for k, v in fields.items() if k != "h"))
-        hits[key] += int(match[2])
+        hits[tuple(sorted((k, v) for k, v in fields.items() if k != "h"))] += int(match[2])
     if not hits:
         raise ValueError("no coverage points found")
+    return [(dict(key), count) for key, count in hits.items()]
 
+
+def kind_of(fields):
+    return fields["page"].split("/")[0].removeprefix("v_")
+
+
+def percentages(points):
     summary = {}
-    for kind in sorted({key[0] for key in hits}):
-        counts = [n for key, n in hits.items() if key[0] == kind]
+    for kind in sorted({kind_of(f) for f, _ in points}):
+        counts = [n for f, n in points if kind_of(f) == kind]
         hit = sum(n > 0 for n in counts)
         summary[kind] = {"hit": hit, "total": len(counts), "percent": round(100 * hit / len(counts), 2)}
     return summary
+
+
+def summarize(text):
+    points = parse(text)
+    missed = [f for f, n in points if n == 0 and kind_of(f) in GATED]
+    return {
+        "total": percentages(points),
+        "files": {
+            name: percentages([p for p in points if p[0]["f"] == name]) for name in sorted({f["f"] for f, _ in points})
+        },
+        "missed": sorted(f"{f['f']}:{f['l']} {kind_of(f)} {f['o']}" for f in missed),
+    }
 
 
 def main():
@@ -51,7 +68,9 @@ def main():
     )
     summary = summarize(merged.read_text())
     (reports / "coverage.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(json.dumps(summary, indent=2))
+    for name, kinds in {**summary["files"], "TOTAL": summary["total"]}.items():
+        print(Path(name).name, *(f"{kind} {c['hit']}/{c['total']}" for kind, c in kinds.items()), sep="  ")
+    print("missed:", *(summary["missed"] or ["nothing"]), sep="\n  ")
 
 
 if __name__ == "__main__":

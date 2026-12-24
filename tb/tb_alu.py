@@ -1,6 +1,6 @@
 import cocotb
 
-from lib.isa import CORNERS, MASK32, signed
+from model.isa import CORNERS, MASK32, signed
 from lib.stimulus import check, seeded_rng, settle
 
 # {funct7[5], funct3}: spec section "Integer Computational Instructions".

@@ -1,6 +1,6 @@
 import cocotb
 
-from lib.isa import BRANCHES, INSTRUCTIONS, LOADS, MASK32, STORES, bits, decode
+from model.isa import BRANCHES, INSTRUCTIONS, LOADS, MASK32, STORES, bits, decode
 from lib.stimulus import check, seeded_rng, settle
 
 IMM_CODES = {"I": 0, "S": 1, "B": 2, "U": 3, "J": 4}

@@ -2,7 +2,7 @@ BLOCKS := alu regfile imm_gen decoder branch_unit load_store_unit hazard_unit
 JOBS := $(shell getconf _NPROCESSORS_ONLN)
 
 .PHONY: lint unit unit-tools $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
-.PHONY: test cov clean regress bugs formal wasm web replay
+.PHONY: test official cov clean regress bugs formal wasm web replay
 
 lint: $(BLOCKS:%=lint-%)
 
@@ -15,12 +15,17 @@ unit:
 	$(MAKE) -k -j$(JOBS) unit-tools $(BLOCKS:%=unit-%)
 
 unit-tools:
-	pytest -q tools
+	pytest -q tools model
 
 $(BLOCKS:%=unit-%): unit-%:
 	pytest -q "tb/test_blocks.py::test_block[$*]"
 
 test: unit
+
+# Needs a RISC-V GCC. Checks the model and the assembler against official programs and tools.
+official:
+	tools/build_official.sh
+	pytest -q model/check_official.py
 
 cov:
 	python tools/merge_coverage.py

@@ -35,3 +35,20 @@ jobs:
         with:
           name: reports
           path: reports/
+
+  official:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-riscv64-unknown-elf
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet -r requirements.txt
+      - run: source env.sh && make official
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: official-programs
+          path: |
+            build/official/rv32ui/*.text
+            build/official/rv32ui/*.data
+            build/official/directed/*.text

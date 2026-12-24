@@ -34,7 +34,8 @@ def simulate(top, testbench, seed=SEED, random_init=False):
     out = ROOT / "build" / top
     test_dir = out / testbench / f"seed_{seed}{'_random_init' if random_init else ''}"
     test_dir.mkdir(parents=True, exist_ok=True)
-    (test_dir / "results.txt").unlink(missing_ok=True)  # testbenches append to it
+    for name in ("results.txt", "functional.jsonl"):  # testbenches append to these
+        (test_dir / name).unlink(missing_ok=True)
     results = get_runner("verilator").test(
         hdl_toplevel=top,
         hdl_toplevel_lang="verilog",
@@ -46,6 +47,7 @@ def simulate(top, testbench, seed=SEED, random_init=False):
     )
     if random_init:
         (test_dir / "coverage.dat").unlink()
+        (test_dir / "functional.jsonl").unlink(missing_ok=True)
     ran, failed = get_results(results)
     assert ran > 0 and failed == 0, f"{testbench} seed {seed}, random_init={random_init}: {failed} of {ran} failed"
     return test_dir

@@ -1,8 +1,12 @@
 """Runs a program on the core, with both memories in Python, and scores every cycle."""
 
+import json
+from dataclasses import fields
+
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
+from lib.coverage import Collector, Pipe
 from lib.scoreboard import Scoreboard
 from lib.stimulus import seeded_rng, unsigned
 from model.rv32i import Retire
@@ -40,7 +44,8 @@ async def run_program(dut, program, data=None):
     from registers, so they are stable by then.
     """
     rng = seeded_rng()
-    board = Scoreboard(program, data)
+    board, collector = Scoreboard(program, data), Collector()
+    pipe = [getattr(dut, field.name) for field in fields(Pipe)]
     dmem = dict(data or {})
     dut.rst_n.value = 0
     dut.imem_rdata.value = rng.getrandbits(32)
@@ -67,7 +72,9 @@ async def run_program(dut, program, data=None):
                 word = sum(dmem.get(address + i, 0) << 8 * i for i in range(4))
         dut.dmem_rdata.value = word
 
-        board.step(cycle, retired(dut), access)
+        record = retired(dut)
+        board.step(cycle, record, access)
+        collector.step(cycle, record, Pipe(*map(unsigned, pipe)))
         if board.done and last is None:
             last = cycle + DRAIN
         if cycle == last:
@@ -75,4 +82,6 @@ async def run_program(dut, program, data=None):
         await FallingEdge(dut.clk)
 
     board.finish([unsigned(dut.regfile_i.regs[i]) for i in range(32)], dmem)
+    with open("functional.jsonl", "a") as file:
+        file.write(json.dumps(collector.hits) + "\n")
     return board

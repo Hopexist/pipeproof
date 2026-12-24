@@ -113,12 +113,12 @@ Measure dependency distance in *retired* instructions, and forwarding source ins
 
 | Metric | Gate |
 |---|---|
-| Line | ≥ 98% after waivers |
-| Branch | ≥ 95% after waivers |
+| Line | 100% after waivers |
+| Branch | 100% after waivers |
 | Functional bins | 100% of non-excluded bins |
 | Toggle | reported, not gated |
 
-These gates are my starting proposal. Tighten them once you see real numbers.
+The line and branch gates were first proposed as 98% and 95%, and raised to 100% once the real numbers were in. `make cov` fails below any gate. Nothing is waived so far. The bins, and the excluded combinations with their reasons, are in `tb/lib/coverage.py`.
 
 `make cov` merges every run and writes `reports/coverage.json` plus annotated source. Close gaps by improving the generator first, then with directed tests, and waive last.
 

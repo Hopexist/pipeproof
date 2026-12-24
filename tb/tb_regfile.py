@@ -2,7 +2,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, Timer
 
-from lib.isa import MASK32
+from model.isa import MASK32
 from lib.stimulus import check, seeded_rng
 
 

@@ -1,6 +1,6 @@
 import cocotb
 
-from lib.isa import CORNERS, immediate
+from model.isa import CORNERS, immediate
 from lib.stimulus import check, seeded_rng, settle
 
 FORMATS = "ISBUJ"  # order of imm_type_e

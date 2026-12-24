@@ -9,7 +9,7 @@ module toy_alu (
 );
   always_ff @(posedge clk) begin
     if (!rst_n) result <= '0;
-    else        result <= op ? a : b;
+    else        result <= op ? a - b : a + b;
   end
 
   a_reset_clears: assert property (@(posedge clk) !rst_n |=> result == '0);

@@ -4,6 +4,7 @@ import { load, type Bug, type Program } from "./data";
 import { diagram, motionless, painter } from "./diagram";
 import { code, el, fill, hex, type Child } from "./dom";
 import { compare, hunt, verdict, type Catch } from "./hunt";
+import { BROKE, inWords } from "./plain";
 import { simulate } from "./simulator";
 import { STAGES, caption, firstEffect, lastCycle, nameOf, stagesOf, type Effect } from "./timeline";
 
@@ -164,21 +165,12 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
     });
 
     function sentence() {
-      if (found && cursor === end()) {
-        const { difference } = found;
-        const field = difference.wrong[0];
-        const { expected, actual } = verdictValues(found, field);
-        return `Cycle ${cursor + 1}: caught. \`${nameOf(c.pc, program!)}\` finishes with \`${field}\` \`${actual}\`, and the golden model expected \`${expected}\`.`;
-      }
-      if (effect?.cycle === cursor) return `Cycle ${cursor + 1}: the bug acts here. ${explain(effect)}`;
+      if (found && cursor === end()) return `Cycle ${cursor + 1}: caught. ${inWords(found.difference, fields, program!).text}`;
+      if (effect?.cycle === cursor) return `Cycle ${cursor + 1}: ${effect.signal === "stall_if_id" ? explain(effect) : "the bug acts here. The details are below."}`;
       return caption(cycles, cursor, program!);
     }
   }
 
-  const verdictValues = ({ difference: { expected, actual } }: Catch, field: string) => {
-    const at = fields.indexOf(field);
-    return { expected: expected ? hex(expected[at]) : "nothing", actual: actual ? hex(actual[at]) : "nothing" };
-  };
   let fields: string[] = [];
 
   /** The cycle in which the run is caught, or the last one if the core just stopped. */
@@ -201,8 +193,7 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
     run = { core, program, cycles, count, found, effect: core === "clean" ? null : firstEffect(clean, cycles, program) };
     name.value = program.name;
     listing.replaceChildren(...program.asm.map((text, i) => el("li", {}, `${hex(4 * i)}  ${text.padEnd(26)}`, el("b", {}))));
-    const text = found ? verdictValues(found, found.difference.wrong[0]) : null;
-    picture.show(cycles, count, program, { effect: run.effect, caught: found && text ? { cycle: end(), text: `expected ${text.expected}, got ${text.actual}` } : null });
+    picture.show(cycles, count, program, { effect: run.effect, caught: found && { cycle: end(), text: inWords(found.difference, fields, program).short } });
     return true;
   }
 
@@ -247,7 +238,7 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
         ? compare(await simulate(id, chosen.words), chosen, data.fields)
         : await hunt(id, data, (p, wrong) => ran.push(`${p.name}: ${wrong ? "disagrees" : `${p.golden.length} instructions match`}`));
       if (!(await display(id, found?.program ?? chosen ?? data.programs[0], found))) return [];
-      hint.textContent = `Bug ${id} is in the CPU now. ${bug.title.replace(/\.$/, "")}.`;
+      hint.textContent = BROKE[id];
       await playTo(found ? Math.max(0, (run.effect?.cycle ?? end()) - 2) : 0, end());
       if (asked !== id) return [];
       return [verdict(bug, results, found, data, moments(bug), ran, run.effect && run.effect.cycle < run.count ? run.effect.cycle + 1 : null), others(bug, results.bugs)];

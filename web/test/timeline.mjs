@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { firstDifference, loadCore, runProgram, trace } from "../src/core.ts";
+import { BROKE, inWords } from "../src/plain.ts";
 import { caption, firstEffect, lastCycle, timeline } from "../src/timeline.ts";
 
 const PUBLIC = new URL("../public/", import.meta.url);
@@ -66,14 +67,20 @@ const wdata = fields.indexOf("mem_wdata");
 assert.deepEqual([caught.difference.expected[wdata], caught.difference.actual[wdata]], [7, 0x10000]);
 console.log("B04 on cpi_load_use: stall missing in cycle 12, caught in cycle 15, mem_wdata 0x00000007 expected, 0x00010000 actual");
 
+// The text after a catch is for readers who are not engineers: what broke, and the values of the real run without hex or signal names.
+assert.deepEqual(Object.keys(BROKE).sort(), bugs.map((b) => b.id).sort());
+assert.equal(inWords(caught.difference, fields, load_use).text, "It stored 65536. The correct value is 7.");
+
 // Each bug shows an effect at or before the cycle in which it is caught.
 for (const { id } of bugs) {
   const program = programs.find((p) => catchOf(runProgram(cores[id], p.words), p));
   const cycles = runProgram(cores[id], program.words);
-  const { cycle } = catchOf(cycles, program);
+  const { cycle, difference } = catchOf(cycles, program);
+  const { text, short } = inWords(difference, fields, program);
+  for (const plain of [BROKE[id], text, short]) assert(plain && plain.length <= 125 && !/0x|undefined|NaN|_|\b(EX|MEM|WB|ID|rs[12]|rd)\b/.test(plain), `${id}: ${plain}`);
   const first = firstEffect(runProgram(cores.clean, program.words), cycles, program);
   assert(first && first.cycle + 1 <= (cycle ?? cycles.length), id);
-  console.log(`${id} ${program.name}: ${first.signal} is wrong from cycle ${first.cycle + 1}, caught in cycle ${cycle ?? "none"}`);
+  console.log(`${id} ${program.name}: ${first.signal} is wrong from cycle ${first.cycle + 1}, caught in cycle ${cycle ?? "none"}\n    ${BROKE[id]}\n    ${text} [${short}]`);
 }
 // A bug can act without a wrong result. The site then must not say that the program never meets it.
 const quiet = bugs.flatMap(({ id }) => programs.filter((p) => {

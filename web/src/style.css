@@ -57,8 +57,7 @@ header a { color: inherit; padding-block: 0.15rem; display: inline-block; }
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; }
 .bar strong { font-size: 1.2rem; }
 nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; }
-.action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
-.action p { margin: 0; }
+.action p { margin: 0.6rem 0 0; font-size: 1.1rem; max-width: none; }
 
 button, select { font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 0; padding: 0.3rem 0.8rem; min-height: 2.25rem; }
 button { cursor: pointer; }
@@ -70,7 +69,7 @@ select { max-width: 100%; }
 section { padding-block: 3rem 0; }
 #pipeline { padding-top: 0.75rem; min-height: 38rem; }
 .caption { margin: 0 0 0.6rem; max-width: none; font-size: 1.15rem; line-height: 1.4; min-height: 1.4em; }
-.diagram { overflow: auto; max-height: max(15rem, calc(100svh - 21rem)); border-bottom: 1px solid var(--ink); }
+.diagram { overflow: auto; max-height: max(15rem, calc(100svh - 23.5rem)); border-bottom: 1px solid var(--ink); }
 .diagram > div { min-height: 100%; }
 .diagram canvas { position: sticky; top: 0; left: 0; display: block; cursor: pointer; }
 .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
@@ -117,5 +116,5 @@ footer { margin-top: 4rem; padding-block: 1rem; background: var(--shade); }
   .waves pre { padding-right: 0.4rem; font-size: 11px; }
   .caption { font-size: 1.05rem; min-height: 4.2em; }
   .legend { margin-left: 0; }
-  .diagram { max-height: max(14rem, calc(100svh - 32rem)); }
+  .diagram { max-height: max(14rem, calc(100svh - 33rem)); }
 }

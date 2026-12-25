@@ -88,7 +88,8 @@ try {
     await click("#break");
     const caught = await chrome.waitFor(`document.querySelector("#hunt .verdict")?.innerText`);
     await chrome.screenshot(join(SHOTS, `caught_${width}.png`));
-    assert.equal(await text(".caption"), "Cycle 15: caught. sw a4, 4(s0) finishes with mem_wdata 0x00010000, and the golden model expected 0x00000007.");
+    assert.equal(await text(".caption"), "Cycle 15: caught. It stored 65536. The correct value is 7.");
+    assert.equal(await text("#hint"), "We removed a safety pause, so one instruction reads a value before it's ready.");
     assert.match(caught, /B04 caught.*acts in cycle 12: sw a4, 4\(s0\) should wait.*catches B04 in cycle 15.*mem_wdata\s+0x00000007\s+0x00010000.*module\s+hazard_unit.*ex_rd == id_rs1;/s);
     assert.equal(await chrome.evaluate(`document.querySelectorAll(".others button").length`), 14);
     if (width === 375) {
@@ -119,7 +120,7 @@ try {
     const [, program, cycle] = outcome.match(new RegExp(`^${id} caught by (\\w+), cycle (\\d+)`, "m"));
     assert(said.includes(`The program ${program} exposed it`) && said.includes(`catches ${id} in cycle ${cycle},`), said);
     assert(said.includes(`module ${file.match(/(\w+)\.sv$/)[1]}`) && (await text(".caption")).startsWith(`Cycle ${cycle}: caught.`));
-    console.log(await text(".caption"));
+    console.log(`${id}: ${await text("#hint")} ${await text(".caption")}`);
   }
   assert.deepEqual(chrome.takeProblems(), []);
 

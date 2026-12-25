@@ -20,6 +20,7 @@ def run(command, **options):
 def build(name, rtl):
     objects = ROOT / "build" / "wasm" / name
     shutil.rmtree(objects, ignore_errors=True)
+    objects.mkdir(parents=True)
     package = rtl / "rv32_pkg.sv"
     sources = [WEB / "signals.vlt", package, *sorted(set(rtl.glob("*.sv")) - {package})]
     run(["verilator", "--cc", "-Wall", "--top-module", "core", "--prefix", "Vcore", "--Mdir", objects, *sources])

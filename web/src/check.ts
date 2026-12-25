@@ -6,7 +6,7 @@ import { hunt } from "./hunt";
 import { simulate } from "./simulator";
 
 export async function check() {
-  const box = el("div", { id: "check" });
+  const box = el("div", { id: "checked" });
   const start = () =>
     fill(box, "every core", async () => {
       const [programs, native, results] = await Promise.all([load("programs"), load("native"), load("results")]);
@@ -44,7 +44,7 @@ export async function check() {
   return [
     el("h2", {}, "Check everything"),
     el("p", {}, "Runs every bundled program on the unmodified core and compares each retired instruction, and its cycle, with the native simulation at commit ", commit(native.commit), `. Then hunts all ${bugs.length} bugs. This downloads all ${bugs.length + 1} cores.`),
-    el("p", {}, el("button", { type: "button", id: "start", onclick: start }, "Run")),
+    el("p", {}, el("button", { type: "button", id: "check-all", onclick: start }, "Run")),
     box,
   ];
 }

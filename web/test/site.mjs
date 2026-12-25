@@ -1,4 +1,4 @@
-// The exit criteria of Phase 6, in a real browser.
+// The exit criteria of Phases 6 and 7, in a real browser.
 // node web/test/site.mjs            tests web/dist on its own server, which can also break files on purpose
 // node web/test/site.mjs URL COMMIT tests a deployed site, once it shows that commit
 import assert from "node:assert/strict";
@@ -38,17 +38,22 @@ const click = (selector) => chrome.evaluate(`document.querySelector(${JSON.strin
 
 async function checkEverything() {
   await chrome.open(`${url}#check`);
-  await chrome.waitFor(`document.querySelector("#start")`);
-  await click("#start");
-  await chrome.waitFor(`document.querySelector("#outcome, .error")`, 60);
-  return text("#check");
+  await chrome.waitFor(`document.querySelector("#check-all")`);
+  await click("#check-all");
+  await chrome.waitFor(`document.querySelector("#outcome, #checked .error")`, 60);
+  return text("#checked");
 }
 
+/** Plant a bug the way a visitor does: the big button plants B04, and the list under it has the others. */
 async function pickBug(id) {
-  await chrome.waitFor(`document.querySelector("#bug")`);
-  await chrome.evaluate(`(() => { const s = document.querySelector("#bug"); s.value = "${id}"; s.onchange(); })()`);
-  await click("#start");
-  return chrome.waitFor(`document.querySelector("#hunt .error, #hunt strong") && document.querySelector("#hunt").innerText`);
+  const listed = `[...document.querySelectorAll(".others button")].find((b) => b.innerText.startsWith("${id} "))`;
+  if (!(await chrome.evaluate(`Boolean(${listed})`))) {
+    await chrome.waitFor(`document.querySelector("#check-all")`); // the page is complete
+    await click("#break");
+    await chrome.waitFor(listed);
+  }
+  await chrome.evaluate(`${listed}.click()`);
+  return chrome.waitFor(`(document.querySelector("#hunt .error") || document.querySelector("#hunt strong")?.innerText.startsWith("${id}")) && document.querySelector("#hunt").innerText`);
 }
 
 try {
@@ -68,23 +73,36 @@ try {
   assert(outcome.endsWith("PASS"));
   if (commit) assert(outcome.startsWith(`commit ${commit}`));
 
-  console.log("\n== every view opens, without an error");
-  for (const [view, ready] of [["pipeline", ".stages .stage"], ["coverage", ".source"], ["hunt", "#bug"], ["results", "details"], ["check", "#start"]]) {
-    await chrome.open(`${url}#${view}`);
-    await chrome.waitFor(`document.querySelector("${ready}")`);
-    await chrome.screenshot(join(SHOTS, `${view}.png`));
-    console.log(`${view}: ${await text("h2")}`);
+  console.log("\n== every section opens, without an error, and the page never scrolls sideways");
+  for (const width of [1440, 768, 375]) {
+    await chrome.resize(width, width === 375 ? 812 : 900);
+    await chrome.open(url);
+    for (const [section, ready] of [["pipeline", ".diagram canvas"], ["waveforms", ".waves canvas"], ["coverage", ".source"], ["results", "#results details"], ["check", "#check-all"]]) {
+      await chrome.waitFor(`document.querySelector("${ready}")`);
+      console.log(`${width} px, ${section}: ${await text(`#${section} h2`)}`);
+    }
+    await chrome.waitFor(`document.querySelector("output").innerText === "cycle 23 of 23"`); // it plays once, and stops at the end
+    await chrome.screenshot(join(SHOTS, `first_${width}.png`));
+
+    // One click: the CPU breaks, and the diagram stops where the scoreboard catches it.
+    await click("#break");
+    const caught = await chrome.waitFor(`document.querySelector("#hunt .verdict")?.innerText`);
+    await chrome.screenshot(join(SHOTS, `caught_${width}.png`));
+    assert.equal(await text(".caption"), "Cycle 15: caught. sw a4, 4(s0) finishes with mem_wdata 0x00010000, and the golden model expected 0x00000007.");
+    assert.match(caught, /B04 caught.*acts in cycle 12: sw a4, 4\(s0\) should wait.*catches B04 in cycle 15.*mem_wdata\s+0x00000007\s+0x00010000.*module\s+hazard_unit.*ex_rd == id_rs1;/s);
+    assert.equal(await chrome.evaluate(`document.querySelectorAll(".others button").length`), 14);
+    assert.equal(await chrome.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`), 0);
   }
+  console.log(await text(".caption"));
   assert((await (await fetch(`${url}licenses.txt`)).text()).includes("Verilator runtime"));
+  assert.equal((await (await fetch(`${url}licenses.txt`)).text()).match(/SIL OPEN FONT LICENSE Version 1.1/g)?.length, 2);
   assert.deepEqual(chrome.takeProblems(), []);
 
-  await chrome.open(`${url}#results`);
-  await chrome.waitFor(`document.querySelector("table")`);
   assert((await text("main")).includes("7 of 10 by the whole-core tests on the first run"));
   for (const id of ["X01", "X04", "X06"]) {
-    await chrome.open(`${url}#hunt`);
+    await chrome.open(url);
     console.log(`\n${(await pickBug(id)).split("\n")[0]}`);
-    const history = await chrome.evaluate(`[...document.querySelectorAll("main > div:last-child tbody tr, main div div table tbody tr")].map((r) => r.innerText.replaceAll("\\t", " | ")).filter((r) => /tests/.test(r)).join("\\n")`);
+    const history = await chrome.evaluate(`[...document.querySelectorAll("#hunt tbody tr")].map((r) => r.innerText.replaceAll("\\t", " | ")).filter((r) => /tests/.test(r)).join("\\n")`);
     console.log(history);
     assert.match(history, /Original whole-core tests .*Missed it/);
     assert.match(history, /Block tests .*Caught it/);
@@ -95,12 +113,11 @@ try {
     console.log("\n== a core is only downloaded when it is picked");
     requests = [];
     const wasm = () => requests.filter((r) => r.endsWith(".wasm")).map((r) => r.split("/").pop());
-    await chrome.open(`${url}#pipeline`);
-    await chrome.waitFor(`document.querySelector(".stages .stage")`);
+    await chrome.open(url);
+    await chrome.waitFor(`document.querySelector("#check-all")`);
     assert.deepEqual(wasm(), ["clean.wasm"]);
-    await chrome.evaluate(`location.hash = "hunt"`);
     assert.match(await pickBug("B05"), /B05 caught/);
-    assert.deepEqual(wasm(), ["clean.wasm", "B05.wasm"]);
+    assert.deepEqual(wasm(), ["clean.wasm", "B04.wasm", "B05.wasm"]);
     console.log(wasm().join(", "));
 
     console.log("\n== a file that does not load gives a message and a retry");
@@ -113,11 +130,12 @@ try {
       if (id === "B07") await chrome.screenshot(join(SHOTS, "failed_load.png"));
       broken.clear();
       await click("#hunt .error button");
-      console.log(`after a retry: ${(await chrome.waitFor(`!document.querySelector("#hunt .error") && document.querySelector("#hunt strong") && document.querySelector("#hunt").innerText`)).split("\n")[0]}\n`);
+      console.log(`after a retry: ${(await chrome.waitFor(`!document.querySelector("#hunt .error") && document.querySelector("#hunt .verdict") && document.querySelector("#hunt").innerText`)).split("\n")[0]}\n`);
     }
     broken.add("/pipeproof/data/results.json");
-    await chrome.open(`${url}#results`);
-    assert.match(await chrome.waitFor(`document.querySelector(".error")?.innerText`), /Could not load this page/);
+    await chrome.open(url);
+    assert.match(await chrome.waitFor(`document.querySelector("#results .error")?.innerText`), /Could not load the results/);
+    assert.match(await text(".caption"), /^Cycle \d+: /); // the CPU still runs
     broken.clear();
 
     console.log("== one corrupted value in one native trace fails the check");

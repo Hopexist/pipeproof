@@ -15,7 +15,7 @@
 - id: B04
   title: "Load-use stall ignores rs2"
   file: rtl/hazard_unit.sv
-  proof: [a_stall]
+  proof: [a_stall, a_wait]
 - id: B05
   title: "SRA shifts in zeros"
   file: rtl/alu.sv

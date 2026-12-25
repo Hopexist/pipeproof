@@ -30,7 +30,7 @@ def run(job):
     command = ["sby", "-f", f"{proof}.sby", task]
     log = subprocess.run(command, cwd=copy / "formal", capture_output=True, text=True, timeout=600).stdout
     outcome = (re.findall(r"DONE \((\w+)", log) or ["no result"])[-1]
-    found = set(re.findall(r"failed assertion \w+\.(\w+)" if task == "prove" else r"reached cover statement \w+\.(\w+)", log))
+    found = set(re.findall(r"Assert failed in \w+: (\w+)" if task == "prove" else r"Reached cover statement .*: (\w+)", log))
     if patch:
         good = outcome == "FAIL" and found and found <= set(expected)
     elif task == "cover":

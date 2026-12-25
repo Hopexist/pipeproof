@@ -23,7 +23,7 @@ def report(line):
 @cocotb.parametrize(name=[Param(p.stem, p.stem) for p in sorted(PROGRAMS.glob("*.s"))])
 async def directed(dut, name):
     source = (PROGRAMS / f"{name}.s").read_text()
-    board = await run_program(dut, assemble(source))
+    board = await run_program(dut, assemble(source), name=name)
     line = f"{name:24} {board.retired:3} retired in {board.cycles:3} cycles"
     hand_count = re.search(r"# hand count: cycles=(\d+) retired=(\d+)", source)
     if hand_count:

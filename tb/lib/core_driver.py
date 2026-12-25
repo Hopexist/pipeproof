@@ -2,7 +2,7 @@
 
 import json
 import os
-from dataclasses import fields
+from dataclasses import astuple, fields
 
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
@@ -48,8 +48,10 @@ async def reset(dut, rng):
     dut.rst_n.value = 1
 
 
-async def run_program(dut, program, data=None):
+async def run_program(dut, program, data=None, name=None):
     """Return the scoreboard of a finished run. Any difference from the model raises Mismatch.
+
+    A run with a name also saves what the core retired, and when, for the website.
 
     Outputs are sampled and inputs driven on the falling edge. Both addresses come straight
     from registers, so they are stable by then.
@@ -61,7 +63,7 @@ async def run_program(dut, program, data=None):
     Clock(dut.clk, 10, unit="ns").start()
     await reset(dut, rng)
 
-    cycle, last = 0, None
+    cycle, last, trace = 0, None, []
     while True:
         cycle += 1
         pc = unsigned(dut.imem_addr)
@@ -79,6 +81,8 @@ async def run_program(dut, program, data=None):
         dut.dmem_rdata.value = word
 
         record = retired(dut)
+        if record:
+            trace.append([cycle, *map(int, astuple(record))])
         board.step(cycle, record, access)
         collector.step(cycle, record, Pipe(*map(unsigned, pipe)))
         if board.done and last is None:
@@ -89,5 +93,8 @@ async def run_program(dut, program, data=None):
 
     board.finish([unsigned(dut.regfile_i.regs[i]) for i in range(32)], dmem)
     with open("functional.jsonl", "a") as file:
-        file.write(json.dumps(collector.hits) + "\n")
+        file.write(json.dumps({"program": name, "hits": collector.hits}) + "\n")
+    if name:
+        with open("traces.jsonl", "a") as file:
+            file.write(json.dumps({"program": name, "trace": trace}) + "\n")
     return board

@@ -7,7 +7,7 @@ FIRST_SEED = 1
 export SEEDS FIRST_SEED
 
 .PHONY: lint lint-core unit unit-tools core-tests $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
-.PHONY: test official rv32ui cov clean regress bugs formal wasm web replay
+.PHONY: test official rv32ui cov clean regress bugs formal wasm site-data web replay
 
 lint: $(BLOCKS:%=lint-%) lint-core
 
@@ -69,8 +69,11 @@ formal:
 
 # Needs Emscripten: run web/setup.sh first.
 wasm:
-	python tools/wasm.py
+	PYTHONPATH=.:tools python tools/wasm.py
 
-web:
+# Run 'make test cov formal' first, or unpack the 'reports' artifact of a CI run here.
+site-data:
 	PYTHONPATH=.:tools python tools/site_data.py
+
+web: site-data
 	cd web && npm ci && npm run dev

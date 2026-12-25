@@ -27,34 +27,37 @@ export function runProgram(core: Module, words: number[]): Cycle[] {
   core.HEAPU32.set(words, pointer / 4);
   core._reset();
   const cycles: Cycle[] = [];
-  for (let quiet = 0; quiet < QUIET && cycles.length < LIMIT; quiet++) {
+  let trapped = 0; // a few cycles more after the trap, when nothing else may retire
+  for (let quiet = 0; quiet < QUIET && trapped < 10 && cycles.length < LIMIT; quiet++) {
     core._step();
     const start = core._read_state() / 4;
     const cycle: Cycle = {};
     names.forEach((name, i) => (cycle[name] = core.HEAPU32[start + i]));
     cycles.push(cycle);
     if (cycle.retire_valid) quiet = 0;
-    if (cycle.retire_valid && cycle.trap) break;
+    if (trapped || (cycle.retire_valid && cycle.trap)) trapped++;
   }
   return cycles;
 }
 
+/** What retired: one row per instruction, starting with its cycle. The testbench saves the same rows. */
+export function trace(cycles: Cycle[], fields: string[]): number[][] {
+  return cycles.flatMap((c, i) => (c.retire_valid ? [[i + 1, ...fields.map((f) => c[f])]] : []));
+}
+
 export interface Difference {
   index: number;
-  cycle: number | null; // null if the core stopped retiring
-  expected: number[] | null; // null if the program should have ended
-  actual: number[] | null;
+  expected: number[] | null; // null if nothing more should have retired
+  actual: number[] | null; // null if the core stopped retiring
   wrong: string[];
 }
 
-/** The first retired instruction that disagrees with the golden trace, or null. */
-export function firstDifference(cycles: Cycle[], golden: number[][], fields: string[]): Difference | null {
-  const retired = cycles.flatMap((c, i) => (c.retire_valid ? [{ cycle: i + 1, values: fields.map((f) => c[f]) }] : []));
-  for (let index = 0; index < Math.max(retired.length, golden.length); index++) {
-    const expected = golden[index] ?? null;
-    const actual = retired[index]?.values ?? null;
-    const wrong = fields.filter((_, i) => expected?.[i] !== actual?.[i]);
-    if (wrong.length) return { index, cycle: retired[index]?.cycle ?? null, expected, actual, wrong };
+/** The first row that disagrees, or null. */
+export function firstDifference(actual: number[][], expected: number[][], names: string[]): Difference | null {
+  for (let index = 0; index < Math.max(actual.length, expected.length); index++) {
+    const [a, e] = [actual[index] ?? null, expected[index] ?? null];
+    const wrong = names.filter((_, i) => a?.[i] !== e?.[i]);
+    if (wrong.length) return { index, expected: e, actual: a, wrong };
   }
   return null;
 }

@@ -35,15 +35,16 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: reports
-          path: reports/
+          path: |
+            reports/
+            build/core/tb_core/seed_1/traces.jsonl
 
   official:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-riscv64-unknown-elf
-        timeout-minutes: 3
+      - run: tools/install_gcc.sh
       - uses: actions/cache/restore@v6
         with:
           path: .tools
@@ -63,7 +64,7 @@ jobs:
             build/official/riscv-tests/LICENSE
 
   bugs:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -72,8 +73,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-riscv64-unknown-elf
-        timeout-minutes: 3
+      - run: tools/install_gcc.sh
       - uses: actions/cache/restore@v6
         with:
           path: .tools
@@ -88,6 +88,7 @@ jobs:
           path: reports/
 
   web:
+    needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -111,17 +112,42 @@ jobs:
         with:
           path: .emsdk
           key: ${{ steps.emsdk.outputs.cache-primary-key }}
-      - run: source env.sh && make wasm && PYTHONPATH=.:tools python tools/site_data.py
+      - uses: actions/download-artifact@v8
+        with:
+          name: reports
+      - run: source env.sh && make wasm site-data
       - run: cd web && npm ci && npm run build
-      - name: Run the site in Chrome
-        run: |
-          (cd web && npm run preview) &
-          curl -s --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4173/pipeproof/
-          node web/test/browser.mjs http://localhost:4173/pipeproof/ screenshot.png
+      # Compares every trace, hunts every bug, and breaks a file and a trace on purpose.
+      - run: node web/test/site.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: site
           path: |
             web/dist/
-            screenshot.png
+            web/screenshots/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    needs: [test, official, bugs, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pages
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Run the exit criteria on the live site
+        run: node web/test/site.mjs ${{ steps.pages.outputs.page_url }} $GITHUB_SHA

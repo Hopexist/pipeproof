@@ -42,7 +42,7 @@ def test_refuses_empty_or_unknown_input(text):
         summarize(text)
 
 
-FULL = functional([("tb_random", dict.fromkeys(REQUIRED, 1))])
+FULL = functional([("tb_random", 1, None, dict.fromkeys(REQUIRED, 1))])
 
 
 def test_full_coverage_passes_the_gate():
@@ -55,14 +55,18 @@ def test_one_missed_line_or_branch_fails_the_gate(kind):
 
 
 def test_one_missed_bin_fails_the_gate():
-    report = functional([("tb_random", dict.fromkeys(REQUIRED[1:], 1))])
+    report = functional([("tb_random", 1, None, dict.fromkeys(REQUIRED[1:], 1))])
     assert report["missed"] == [REQUIRED[0]]
     assert failures(summarize(point("line", 1, 1)), report) == ["1 functional bins missed"]
 
 
 def test_functional_report_keeps_random_programs_apart():
-    report = functional([("tb_random", {REQUIRED[0]: 2}), ("tb_core", {REQUIRED[0]: 1, REQUIRED[1]: 1})])
-    assert (report["total"]["hit"], report["random_only"]["hit"]) == (2, 1)
+    runs = [("tb_random", 7, None, {REQUIRED[0]: 2, REQUIRED[2]: 1}), ("tb_core", 1, "branches", {REQUIRED[0]: 1, REQUIRED[1]: 1})]
+    report = functional(runs)
+    assert (report["total"]["hit"], report["random_only"]["hit"], report["random_programs"]) == (3, 2, 1)
+    assert report["hits"][REQUIRED[0]] == 3
+    assert [report["examples"][b]["program"] for b in REQUIRED[:3]] == ["branches", "branches", None]
+    assert report["examples"][REQUIRED[2]]["seed"] == 7 and REQUIRED[3] not in report["examples"]
     assert report["total"]["total"] == len(REQUIRED) and len(report["excluded"]) == len(ALL_BINS) - len(REQUIRED)
     assert all(report["excluded"].values())
 

@@ -9,5 +9,5 @@ __pycache__/
 .emsdk/
 node_modules/
 web/dist/
-web/public/wasm/
-web/public/data/
+web/public/
+web/screenshots/

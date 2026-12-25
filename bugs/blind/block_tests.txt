@@ -1,5 +1,5 @@
 The block tests (make unit) on the unmodified RTL and on the three bugs that survived the first blind run.
-https://github.com/Hopexist/pipeproof/actions/runs/51706302747
+https://github.com/Hopexist/pipeproof/actions/runs/51706302747 (tests and RTL as in commit e9371fa)
 
 X01 AssertionError: PIPEPROOF_SEED=1 B insn=0x7fffffff: {'imm': 'got 0x7fe, expected 0xffe'}
 X01 FAILED tb/test_blocks.py::test_block[imm_gen]

@@ -39,31 +39,63 @@ jobs:
             reports/
             build/core/tb_core/seed_1/traces.jsonl
 
+  # The only job that needs the RISC-V GCC, and only when the cache misses.
+  programs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # The .S names tell 'make check-official' which programs must be there.
+      PROGRAMS: |
+        build/official/rv32ui/*.text
+        build/official/rv32ui/*.data
+        build/official/directed/*.text
+        build/official/riscv-tests/isa/rv32ui/*.S
+        build/official/riscv-tests/LICENSE
+    steps:
+      - uses: actions/checkout@v7
+      # The key covers all that decides the contents: the riscv-tests commit and compiler flags, the
+      # compiler version, our programs, the linker script and the test environment.
+      - uses: actions/cache/restore@v6
+        id: programs
+        with:
+          path: ${{ env.PROGRAMS }}
+          key: official-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('tools/build_official.sh', 'tools/install_gcc.sh', 'programs/**') }}
+      - run: tools/install_gcc.sh
+        if: steps.programs.outputs.cache-hit != 'true'
+      - run: tools/build_official.sh
+        if: steps.programs.outputs.cache-hit != 'true'
+      - uses: actions/cache/save@v6
+        if: steps.programs.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.PROGRAMS }}
+          key: ${{ steps.programs.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: official-programs
+          if-no-files-found: error
+          path: ${{ env.PROGRAMS }}
+
   official:
+    needs: programs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: tools/install_gcc.sh
       - uses: actions/cache/restore@v6
         with:
           path: .tools
           key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
       - run: ./setup.sh
-      - run: source env.sh && make official
-      - run: source env.sh && make regress SEEDS=${{ github.event_name == 'pull_request' && 500 || 20 }}
-      - run: source env.sh && make cov
-      - uses: actions/upload-artifact@v7
-        if: always()
+      - uses: actions/download-artifact@v8
         with:
           name: official-programs
-          path: |
-            build/official/rv32ui/*.text
-            build/official/rv32ui/*.data
-            build/official/directed/*.text
-            build/official/riscv-tests/LICENSE
+          path: build/official
+      - run: source env.sh && make check-official
+      - run: source env.sh && make regress SEEDS=${{ github.event_name == 'pull_request' && 500 || 20 }}
+      - run: source env.sh && make cov
 
   bugs:
+    needs: programs
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
@@ -73,13 +105,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: tools/install_gcc.sh
       - uses: actions/cache/restore@v6
         with:
           path: .tools
           key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
       - run: ./setup.sh
-      - run: source env.sh && make official
+      - uses: actions/download-artifact@v8
+        with:
+          name: official-programs
+          path: build/official
+      - run: source env.sh && make check-official
       - run: source env.sh && make bugs CATALOGUE=${{ matrix.catalogue }}
       - uses: actions/upload-artifact@v7
         if: always()

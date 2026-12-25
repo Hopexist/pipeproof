@@ -7,7 +7,7 @@ FIRST_SEED = 1
 export SEEDS FIRST_SEED
 
 .PHONY: lint lint-core unit unit-tools core-tests $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
-.PHONY: test official rv32ui cov clean regress bugs formal wasm site-data web replay
+.PHONY: test official check-official rv32ui cov clean regress bugs formal wasm site-data web replay
 
 lint: $(BLOCKS:%=lint-%) lint-core
 
@@ -38,6 +38,10 @@ test:
 # Needs a RISC-V GCC. Checks the model and the assembler against official programs and tools.
 official:
 	tools/build_official.sh
+	$(MAKE) check-official
+
+# The same checks on programs that are already in build/official/.
+check-official:
 	pytest -q model/check_official.py
 
 # The official programs on the RTL. Run 'make official' first.

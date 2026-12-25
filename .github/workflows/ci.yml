@@ -116,6 +116,7 @@ jobs:
         with:
           name: reports
       - run: source env.sh && make wasm site-data
+      - run: node web/test/timeline.mjs
       - run: cd web && npm ci && npm run build
       # Compares every trace, hunts every bug, and breaks a file and a trace on purpose.
       - run: node web/test/site.mjs

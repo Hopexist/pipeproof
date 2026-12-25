@@ -17,7 +17,7 @@ export async function coverage(open: (program: string) => void) {
     const hits = functional.hits[bin];
     const button = el("button", { type: "button", title: bin, onclick: () => explain(bin) }, reason ? "–" : hits);
     button.setAttribute("aria-label", `${bin}: ${reason ? "impossible" : `${hits} hits`}`);
-    if (!reason) button.style.background = `rgba(40, 110, 200, ${0.08 + (0.45 * Math.log(hits || 1)) / most})`;
+    if (!reason) button.style.setProperty("--share", `${Math.round(6 + (30 * Math.log(hits || 1)) / most)}%`);
     return button;
   }
 
@@ -29,7 +29,7 @@ export async function coverage(open: (program: string) => void) {
         ? el("p", {}, `This cannot happen: ${functional.excluded[bin]}.`)
         : el("p", {}, `Hit ${functional.hits[bin]} times. `,
             example.program
-              ? el("button", { type: "button", onclick: () => open(example.program!) }, `Open ${example.program} in the pipeline`)
+              ? el("button", { type: "button", onclick: () => open(example.program!) }, `Run ${example.program} in the diagram`)
               : el("span", {}, "No bundled program hits it, but a random one does: ", el("code", {}, `make replay SEED=${example.seed}`))),
     );
   }
@@ -51,10 +51,10 @@ export async function coverage(open: (program: string) => void) {
     ),
     el("h3", {}, "Which instruction feeds which"),
     el("p", {}, "Rows: the instruction that writes a register, and how many instructions later it is used. Columns: the instruction that uses it, and as which operand. A dash marks a case that cannot happen."),
-    table(
-      ["", ...CONSUMERS.flatMap((c) => OPERANDS.map((o) => `${c} ${o}`))],
+    el("div", { className: "heat" }, table(
+      ["Written by", ...CONSUMERS.flatMap((c) => OPERANDS.map((o) => `${c} ${o}`))],
       PRODUCERS.flatMap((p) => [1, 2, 3].map((d) => [`${p}, ${d} later`, ...CONSUMERS.flatMap((c) => OPERANDS.map((o) => cell(`dependency ${p} -> ${c} ${o} distance ${d}`)))])),
-    ),
+    )),
     detail,
     el("h3", {}, "Annotated source"),
     el("p", {}, "The number is how often a line ran. A ~ means that some bits of the signal never changed both ways."),

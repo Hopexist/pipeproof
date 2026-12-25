@@ -17,7 +17,8 @@ EMSCRIPTEN = ROOT / ".emsdk" / "upstream" / "emscripten"
 EXPORTS = "_field_names,_load_program,_reset,_step,_read_state"
 
 NOTICE = """The .wasm and .mjs files on this site are the PipeProof CPU, compiled by Verilator and Emscripten.
-They contain code from the projects below. Everything else is PipeProof, under the MIT license:
+They contain code from the projects below, except for the fonts, which are separate files.
+Everything else is PipeProof, under the MIT license:
 https://github.com/Hopexist/pipeproof/blob/main/LICENSE
 
 
@@ -82,8 +83,13 @@ def build(name, patch, include):
     return f"{name}: {(OUT / f'{name}.wasm').stat().st_size / 1024:.0f} KB"
 
 
+FONTS = {"Archivo": "OFL-archivo.txt", "Martian Mono": "OFL-martianmono.txt"}
+
+
 def notices():
     parts = [NOTICE, (ROOT / "web" / "licenses" / "Artistic-2.0.txt").read_text(encoding="utf-8")]
+    for name, path in FONTS.items():
+        parts.append(f"\n\n==== {name}, a font ====\n\n{(ROOT / 'web' / 'licenses' / path).read_text(encoding='utf-8')}")
     for name, path in LIBRARIES.items():
         parts.append(f"\n\n==== {name} ====\n\n{(EMSCRIPTEN / path).read_text(encoding='utf-8')}")
     return "".join(parts)

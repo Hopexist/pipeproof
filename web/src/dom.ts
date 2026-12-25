@@ -1,4 +1,4 @@
-type Child = Node | string | number | null | undefined | false;
+export type Child = Node | string | number | null | undefined | false;
 
 export function el<Tag extends keyof HTMLElementTagNameMap>(
   tag: Tag,
@@ -12,13 +12,22 @@ export function el<Tag extends keyof HTMLElementTagNameMap>(
 
 export const hex = (value: number) => "0x" + value.toString(16).padStart(8, "0");
 
-export const table = (head: Child[], rows: Child[][]) =>
-  el("div", { className: "scroll" },
+/** Text in which the parts between backticks are code. */
+export const code = (text: string) => text.split("`").map((part, i) => (i % 2 ? el("code", {}, part) : part));
+
+// A table that is too wide scrolls in its own box, which then has to be reachable by keyboard.
+const reachable = new ResizeObserver((boxes) => boxes.forEach(({ target }) => ((target as HTMLElement).tabIndex = target.scrollWidth > target.clientWidth ? 0 : -1)));
+
+export function table(head: Child[], rows: Child[][]) {
+  const box = el("div", { className: "scroll" },
     el("table", {},
       el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))),
       el("tbody", {}, ...rows.map((row) => el("tr", {}, ...row.map((cell) => el("td", {}, cell))))),
     ),
   );
+  reachable.observe(box);
+  return box;
+}
 
 const REPO = "https://github.com/Hopexist/pipeproof";
 export const link = (href: string, text: string) => el("a", { href }, text);

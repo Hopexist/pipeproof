@@ -3,21 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A pipelined RISC-V CPU that runs in your browser. Plant a bug in it and watch the tests find the exact instruction that it ruins." />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>PipeProof</title>
+    <link rel="preload" href="/src/fonts/archivo-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/archivo-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/martian-mono-condensed-400.woff2" as="font" type="font/woff2" crossorigin />
+    <title>PipeProof: a CPU you can break</title>
   </head>
   <body>
     <header>
-      <h1>PipeProof</h1>
-      <p>A pipelined RISC-V CPU, and proof that its tests catch bugs. Plant a bug in the CPU and watch the tests find it.</p>
-      <nav aria-label="Views"></nav>
+      <div class="bar">
+        <strong>PipeProof</strong>
+        <nav aria-label="Sections">
+          <a href="#waveforms">Waveforms</a>
+          <a href="#coverage">Coverage</a>
+          <a href="#results">Results</a>
+          <a href="#check">Checks</a>
+          <a href="https://github.com/Hopexist/pipeproof">Source</a>
+        </nav>
+      </div>
+      <h1>This processor is running in your browser. Try to break it.</h1>
+      <div class="action">
+        <button type="button" id="break">Break this CPU</button>
+        <p id="hint">We plant one bug. The tests find the instruction it ruins.</p>
+      </div>
     </header>
-    <main><p>Loading…</p></main>
+    <main>
+      <section id="pipeline"></section>
+      <section id="waveforms"></section>
+      <section id="coverage"></section>
+      <section id="results"></section>
+      <section id="check"></section>
+    </main>
     <noscript>This site needs JavaScript and WebAssembly, because it runs the CPU in your browser.</noscript>
     <footer>
       <p>
-        <a href="https://github.com/Hopexist/pipeproof">Source code</a>, MIT license.
-        <a href="licenses.txt">Licenses of Verilator, Emscripten and other third-party code</a>.
+        The CPU is SystemVerilog, compiled to WebAssembly. <a href="https://github.com/Hopexist/pipeproof">Source code</a>, MIT license.
+        <a href="licenses.txt">Licenses of the fonts, Verilator, Emscripten and other third-party code</a>.
       </p>
     </footer>
     <script type="module" src="/src/main.ts"></script>

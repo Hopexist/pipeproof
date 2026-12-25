@@ -1,8 +1,7 @@
-import { firstDifference, trace, type Difference } from "./core";
+import { firstDifference, trace, type Cycle, type Difference } from "./core";
 import { load, type Bug, type Data, type Program, type Results, type Suites } from "./data";
-import { commit, el, file, fill, hex, link, table } from "./dom";
+import { commit, el, file, hex, link, table, type Child } from "./dom";
 import { simulate } from "./simulator";
-import type { Place } from "./workbench";
 
 export interface Catch {
   program: Program;
@@ -10,13 +9,19 @@ export interface Catch {
   difference: Difference;
 }
 
+/** The first instruction of a run that disagrees with the golden trace, or null. */
+export function compare(cycles: Cycle[], program: Program, fields: string[]): Catch | null {
+  const retired = trace(cycles, fields);
+  const difference = firstDifference(retired.map((r) => r.slice(1)), program.golden, fields);
+  return difference && { program, cycle: retired[difference.index]?.[0] ?? null, difference };
+}
+
 /** Run the bundled programs in order, and stop at the first instruction that disagrees with the golden trace. */
 export async function hunt(core: string, { fields, programs }: Data["programs"], each: (program: Program, wrong: boolean) => void = () => {}): Promise<Catch | null> {
   for (const program of programs) {
-    const retired = trace(await simulate(core, program.words), fields);
-    const difference = firstDifference(retired.map((r) => r.slice(1)), program.golden, fields);
-    each(program, Boolean(difference));
-    if (difference) return { program, cycle: retired[difference.index]?.[0] ?? null, difference };
+    const found = compare(await simulate(core, program.words), program, fields);
+    each(program, Boolean(found));
+    if (found) return found;
   }
   return null;
 }
@@ -41,56 +46,39 @@ function history(bug: Bug, results: Results) {
   );
 }
 
-export async function bugHunt(open: (place: Place) => void) {
-  const [programs, results] = await Promise.all([load("programs"), load("results")]);
-  const option = (b: Bug) => el("option", { value: b.id }, `${b.id}: ${b.title}`);
-  const group = (label: string, blind: boolean) => el("optgroup", { label }, ...results.bugs.filter((b) => b.id.startsWith("X") === blind).map(option));
-  const pick = el("select", { id: "bug" }, group("Listed bugs", false), group("Blind bugs that the original whole-core tests missed", true));
-  const about = el("div");
-  const box = el("div", { id: "hunt" });
+/** The lines that a patch takes out and puts in. */
+function change(patch: string) {
+  const lines = patch.split("\n").filter((line) => /^[-+](?![-+])/.test(line));
+  const indent = Math.min(...lines.map((line) => line.slice(1).search(/\S|$/)));
+  return el("pre", { className: "change", tabIndex: 0 }, ...lines.map((line) => el(line[0] === "-" ? "del" : "ins", {}, `${line[0]} ${line.slice(1 + indent)}`)));
+}
 
-  function describe() {
-    const bug = results.bugs.find((b) => b.id === pick.value)!;
-    about.replaceChildren(
-      el("div", {},
-        bug.trigger && el("p", {}, `What triggers it: ${bug.trigger}`),
-        el("details", {}, el("summary", {}, `The change to ${bug.file}`), el("pre", {}, bug.patch)),
-        history(bug, results),
-      ),
-    );
-    box.replaceChildren();
-  }
-
-  function start() {
-    const core = pick.value;
-    return fill(box, `the core with ${core}`, async () => {
-      const ran: string[] = [];
-      const found = await hunt(core, programs, (program, wrong) => ran.push(`${program.name}: ${wrong ? "disagrees" : `${program.golden.length} instructions match`}`));
-      const log = el("details", {}, el("summary", {}, `Programs run: ${ran.length} of ${programs.programs.length}`), el("ol", {}, ...ran.map((r) => el("li", {}, r))));
-      if (!found) return [el("p", {}, el("strong", {}, "Not caught.")), log];
-      const { program, cycle, difference } = found;
-      const pc = (difference.expected ?? difference.actual!)[programs.fields.indexOf("pc")];
-      return [
-        el("p", {}, el("strong", {}, `${core} caught`), ` by ${program.name}, at instruction ${difference.index + 1}${cycle ? `, in cycle ${cycle}` : " (the core stopped)"}: `, el("code", {}, program.asm[pc / 4] ?? hex(pc))),
-        table(
-          ["Field", "Expected (golden model)", "Actual (this core)", ""],
-          programs.fields.map((field, i) => [field, difference.expected ? hex(difference.expected[i]) : "nothing", difference.actual ? hex(difference.actual[i]) : "nothing", difference.wrong.includes(field) ? el("strong", {}, "differs") : ""]),
-        ),
-        cycle && el("p", {}, el("button", { type: "button", onclick: () => open({ core, program: program.name, cycle }) }, "Show this cycle in the pipeline")),
-        log,
-      ];
-    });
-  }
-
-  pick.onchange = describe;
-  describe();
-  return [
-    el("h2", {}, "Bug hunt"),
-    el("p", {}, "Pick a bug. The CPU is compiled with that one mistake in it. The bundled programs then run in order, and the hunt stops at the first instruction that disagrees with the golden model."),
-    el("div", { className: "controls" }, el("label", {}, "Bug ", pick), el("button", { type: "button", id: "start", onclick: start }, "Run")),
-    box,
-    about,
-  ];
+/** What the scoreboard saw, and the lines in the RTL that caused it. */
+export function verdict(bug: Bug, results: Results, found: Catch | null, { fields, programs }: Data["programs"], moments: Child, ran: string[], acts: number | null) {
+  const cell = (values: number[] | null, field: string) => el("code", {}, values ? hex(values[fields.indexOf(field)]) : "nothing");
+  const module = bug.file.replace(/^.*\/|\.sv$/g, "");
+  return el("div", { className: "verdict" },
+    el("div", {},
+      el("h3", {}, el("strong", {}, found ? `${bug.id} caught` : `${bug.id} not caught by this program`)),
+      found
+        ? el("p", {}, `The program ${found.program.name} exposed it. Every finished instruction is compared with a separate golden model.`)
+        : el("p", {}, acts ? `The bug acts in cycle ${acts}, but every instruction still finishes with the right values. It takes another program to expose it.` : "The bug makes no difference to this program."),
+      moments,
+      found && table(["Signal", "Expected", "Actual"], found.difference.wrong.map((field) => [el("code", {}, field), cell(found.difference.expected, field), cell(found.difference.actual, field)])),
+    ),
+    el("div", {},
+      el("h3", {}, "The bug is in the module ", el("code", {}, module)),
+      el("p", {}, `${bug.title.replace(/\.$/, "")}. The planted change, in `, file(bug.file), ":"),
+      change(bug.patch),
+      bug.trigger && el("p", {}, `What triggers it: ${bug.trigger}`),
+    ),
+    el("div", { className: "wide" },
+      history(bug, results),
+      found && el("details", {}, el("summary", {}, "Every value of this instruction"),
+        table(["Field", "Expected (golden model)", "Actual (this CPU)", ""], fields.map((field) => [field, cell(found.difference.expected, field), cell(found.difference.actual, field), found.difference.wrong.includes(field) ? el("strong", {}, "differs") : ""]))),
+      ran.length > 0 && el("details", {}, el("summary", {}, `Programs run: ${ran.length} of ${programs.length}`), el("ol", {}, ...ran.map((r) => el("li", {}, r)))),
+    ),
+  );
 }
 
 export async function results() {

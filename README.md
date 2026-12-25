@@ -5,23 +5,22 @@ and a website where you can plant a bug in the CPU and watch the tests catch it.
 
 **Live site: <https://hopexist.github.io/pipeproof/>**
 
+![The site plants a bug in the CPU: a stall is missing in cycle 12, and the tests catch the wrong value in cycle 15](docs/bug_hunt.gif)
+
+| Coverage | Hit | Total | Percent |
+|---|---|---|---|
+| Lines | 98 | 98 | 100.0% |
+| Branches | 108 | 108 | 100.0% |
+| Functional bins | 332 | 332 | 100.0% |
+| Functional bins, random programs alone | 325 | 332 | 97.89% |
+| Expressions, reported without a gate | 192 | 192 | 100.0% |
+| Toggles, reported without a gate | 4696 | 5150 | 91.18% |
+
+From `reports/coverage.json` of [this CI run](https://github.com/Hopexist/pipeproof/actions/runs/51718605714), commit c1ba068:
+the block tests, the directed programs and 20 random programs.
+
 The site runs the real SystemVerilog, compiled to WebAssembly, in your browser.
 There is no JavaScript imitation of the CPU.
-
-## What it shows
-
-The CPU is a 5-stage RV32I core with forwarding, a load-use stall and branches
-resolved in EX. The point of the project is the evidence around it:
-
-- **Every retired instruction is compared** with a separate model written from the
-  RISC-V specification, together with the exact cycle it should finish in.
-- **The model itself is checked** against the official `rv32ui` programs, so the
-  CPU and the model cannot simply share one misunderstanding.
-- **The tests are tested.** Bugs are planted in copies of the CPU, and a bug counts
-  as caught only if a comparison or an assertion fails.
-- **The website is checked too.** CI compares the WebAssembly core with the native
-  simulation, value by value, and corrupts one value on purpose to show that the
-  comparison can fail.
 
 ## Results
 
@@ -42,6 +41,21 @@ and now catch them as well.
 
 Coverage changes a little with every commit. The [Results](https://hopexist.github.io/pipeproof/#results)
 page always shows the numbers of the deployed commit, taken from its own reports.
+
+## What it shows
+
+The CPU is a 5-stage RV32I core with forwarding, a load-use stall and branches
+resolved in EX. The point of the project is the evidence around it:
+
+- **Every retired instruction is compared** with a separate model written from the
+  RISC-V specification, together with the exact cycle it should finish in.
+- **The model itself is checked** against the official `rv32ui` programs, so the
+  CPU and the model cannot simply share one misunderstanding.
+- **The tests are tested.** Bugs are planted in copies of the CPU, and a bug counts
+  as caught only if a comparison or an assertion fails.
+- **The website is checked too.** CI compares the WebAssembly core with the native
+  simulation, value by value, and corrupts one value on purpose to show that the
+  comparison can fail.
 
 ## What is not proven
 

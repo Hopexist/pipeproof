@@ -1,0 +1,30 @@
+- file: rtl/core.sv
+  id: Y01
+  title: Retire order counter wraps at 256
+- file: rtl/core.sv
+  id: Y02
+  title: JALR uses its base register without forwarding
+- file: rtl/branch_unit.sv
+  id: Y03
+  title: BGEU is false when operands are equal
+- file: rtl/alu.sv
+  id: Y04
+  title: SLTU ignores bit 0 of both operands
+- file: rtl/branch_unit.sv
+  id: Y05
+  title: BEQ ignores bit 31
+- file: rtl/load_store_unit.sv
+  id: Y06
+  title: LHU sign-extends in the upper half only
+- file: rtl/decoder.sv
+  id: Y07
+  title: XORI treats immediate bit 10 as an operation bit
+- file: rtl/core.sv
+  id: Y08
+  title: Core does not halt if a taken branch follows the trap
+- file: rtl/hazard_unit.sv
+  id: Y09
+  title: Load-use stall skipped if WB is writing the same register
+- file: rtl/decoder.sv
+  id: Y10
+  title: AND with funct7 0100000 accepted as legal

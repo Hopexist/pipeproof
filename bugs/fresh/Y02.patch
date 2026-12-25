@@ -1,0 +1,11 @@
+--- a/rtl/core.sv
++++ b/rtl/core.sv
+@@ -174,7 +174,7 @@
+       .is_jal    (ex_is_jal),
+       .is_jalr   (ex_is_jalr),
+       .op        (branch_op_e'(ex_insn[14:12])),
+-      .rs1       (ex_rs1_value),
++      .rs1       (ex_is_jalr ? ex_rs1_data : ex_rs1_value),
+       .rs2       (ex_rs2_value),
+       .pc        (ex_pc),
+       .imm       (ex_imm),

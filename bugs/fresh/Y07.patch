@@ -1,0 +1,11 @@
+--- a/rtl/decoder.sv
++++ b/rtl/decoder.sv
+@@ -85,7 +85,7 @@
+         endcase
+         {has_rd, has_rs1} = 2'b11;
+         // Bit 30 selects SRAI; in the other operations it belongs to the immediate.
+-        alu_op = alu_op_e'({funct3 == F3_SRL_SRA && funct7[5], funct3});
++        alu_op = alu_op_e'({(funct3 == F3_SRL_SRA || funct3 == 3'b100) && funct7[5], funct3});
+       end
+       OPC_OP: begin
+         legal = funct7 == F7_BASE || (funct7 == F7_ALT && funct3 inside {F3_ADD_SUB, F3_SRL_SRA});

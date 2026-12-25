@@ -1,0 +1,11 @@
+--- a/rtl/branch_unit.sv
++++ b/rtl/branch_unit.sv
+@@ -18,7 +18,7 @@
+ 
+   always_comb begin
+     unique case (op)
+-      BR_EQ:   condition = rs1 == rs2;
++      BR_EQ:   condition = rs1[30:0] == rs2[30:0];
+       BR_NE:   condition = rs1 != rs2;
+       BR_LT:   condition = $signed(rs1) < $signed(rs2);
+       BR_GE:   condition = $signed(rs1) >= $signed(rs2);

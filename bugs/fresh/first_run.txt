@@ -1,0 +1,28 @@
+Whole-core tests only. SURVIVED says nothing about the block tests in 'make unit'.
+
+     random                               directed                                 rv32ui                       bug
+Y01  SURVIVED                             SURVIVED                                 add, cycle 275               Retire order counter wraps at 256
+Y02  seed 1, cycle 123                    loop_and_calls, cycle 63                 jalr, cycle 9                JALR uses its base register without forwarding
+Y03  seed 1, cycle 78                     SURVIVED                                 bgeu, cycle 8                BGEU is false when operands are equal
+Y04  seed 9, cycle 89                     sltiu_negative, cycle 10                 sltu, cycle 164              SLTU ignores bit 0 of both operands
+Y05  seed 6, cycle 121                    SURVIVED                                 SURVIVED                     BEQ ignores bit 31
+Y06  seed 2, cycle 113                    memory, cycle 13                         lhu, cycle 17                LHU sign-extends in the upper half only
+Y07  seed 3, cycle 37                     arithmetic, cycle 16                     xori, cycle 8                XORI treats immediate bit 10 as an operation bit
+Y08  SURVIVED                             trap_precise_ebreak, cycle 11            SURVIVED                     Core does not halt if a taken branch follows the trap
+Y09  seed 1, cycle 114                    SURVIVED                                 SURVIVED                     Load-use stall skipped if WB is writing the same register
+Y10  seed 384, cycle 188                  sra_bit_13, cycle 6                      SURVIVED                     AND with funct7 0100000 accepted as legal
+
+first thing to notice each bug
+Y01  random: 520 runs passed | directed: 2 runs passed | rv32ui: scoreboard: wrong order
+Y02  random: scoreboard: wrong next_pc, rd_addr, rd_wdata, trap | directed: scoreboard: wrong next_pc | rv32ui: scoreboard: wrong next_pc
+Y03  random: scoreboard: wrong timing: addi s1, zero, 2 was due in cycle 80 | directed: 2 runs passed | rv32ui: scoreboard: wrong next_pc
+Y04  random: scoreboard: wrong rd_wdata | directed: scoreboard: wrong rd_wdata | rv32ui: scoreboard: wrong rd_wdata
+Y05  random: scoreboard: wrong next_pc | directed: 2 runs passed | rv32ui: 2 runs passed
+Y06  random: scoreboard: wrong rd_wdata | directed: scoreboard: wrong rd_wdata | rv32ui: scoreboard: wrong rd_wdata
+Y07  random: scoreboard: wrong rd_wdata | directed: scoreboard: wrong rd_wdata | rv32ui: scoreboard: wrong rd_wdata
+Y08  random: 520 runs passed | directed: assertion a_trap_halts | rv32ui: 2 runs passed
+Y09  random: scoreboard: wrong rd_wdata | directed: 2 runs passed | rv32ui: 2 runs passed
+Y10  random: scoreboard: wrong next_pc, rd_addr, trap | directed: scoreboard: wrong next_pc, rd_addr, trap | rv32ui: 2 runs passed
+
+caught 10 of 10, by random programs alone 8, errors or timeouts: none
+took 7.0 min with up to 500 seeds per bug

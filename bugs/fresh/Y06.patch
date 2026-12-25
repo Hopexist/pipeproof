@@ -1,0 +1,11 @@
+--- a/rtl/load_store_unit.sv
++++ b/rtl/load_store_unit.sv
+@@ -40,7 +40,7 @@
+       MEM_H:   load_data = {{16{shifted[15]}}, shifted[15:0]};
+       MEM_W:   load_data = shifted;
+       MEM_BU:  load_data = {24'b0, shifted[7:0]};
+-      MEM_HU:  load_data = {16'b0, shifted[15:0]};
++      MEM_HU:  load_data = {{16{shifted[15] && addr[1]}}, shifted[15:0]};
+       default: load_data = '0;
+     endcase
+   end

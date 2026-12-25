@@ -1,0 +1,40 @@
+- id: X01
+  title: "The B-type immediate fills bit 11 with the sign bit instead of instruction bit 7."
+  file: rtl/imm_gen.sv
+  trigger: "A taken branch whose offset is at least +2048 or below -2048 bytes, so that offset bits 11 and 12 differ."
+- id: X02
+  title: "The load-use check does not require the instruction in EX to be valid."
+  file: rtl/hazard_unit.sv
+  trigger: "A load followed directly by a dependent load that overwrites its own base register, such as lw a0,0(a1) then lw a0,0(a0). The bubble left by the stall still looks like a load, so the core stalls forever; a squashed wrong-path load can also cause a needless stall."
+- id: X03
+  title: "SLT and SLTI take the sign of the 32-bit difference and ignore signed overflow."
+  file: rtl/alu.sv
+  trigger: "SLT or SLTI on operands of opposite sign whose difference does not fit in 32 signed bits, such as 0x80000000 and 1."
+- id: X04
+  title: "A branch that is not taken still traps when its target is misaligned."
+  file: rtl/branch_unit.sv
+  trigger: "A conditional branch whose offset is not a multiple of four and whose condition is false. It must fall through, but the core traps and halts."
+- id: X05
+  title: "Store data is forwarded from MEM but not from WB."
+  file: rtl/core.sv
+  trigger: "A store whose data register was written two instructions earlier, or by a load directly before it, with no newer write in between."
+- id: X06
+  title: "SLLI accepts a six-bit shift amount, as in RV64, instead of treating it as illegal."
+  file: rtl/decoder.sv
+  trigger: "An SLLI encoding with instruction bit 25 set and bits 31 to 26 clear. It must trap as illegal, but it executes as a shift by the low five bits."
+- id: X07
+  title: "A halfword access is treated as misaligned only when it crosses a word boundary."
+  file: rtl/load_store_unit.sv
+  trigger: "LH, LHU or SH at an address whose low two bits are 01. It must trap, but it completes."
+- id: X08
+  title: "The register file's write-through path for rs2 does not exclude x0."
+  file: rtl/regfile.sv
+  trigger: "An instruction that uses x0 as rs2 is in ID while an instruction with no destination or with destination x0, and a nonzero result or address, is in WB."
+- id: X09
+  title: "A load that traps on a misaligned address still writes its destination register."
+  file: rtl/core.sv
+  trigger: "A misaligned LH, LHU or LW with a destination other than x0. The trapping instruction reports and performs a register write."
+- id: X10
+  title: "Forwarding from WB to rs2 does not check that the instruction in WB is valid."
+  file: rtl/hazard_unit.sv
+  trigger: "A taken branch or jump whose next sequential, squashed instruction names a destination register that the instruction at the target reads as rs2."

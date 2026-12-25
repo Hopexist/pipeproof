@@ -67,5 +67,10 @@ bugs:
 formal:
 	python tools/formal.py
 
-wasm web:
-	@echo "'make $@' arrives in Phase 6 (see PLAN.md)" >&2; exit 1
+# Needs Emscripten: run web/setup.sh first.
+wasm:
+	python tools/wasm.py
+
+web:
+	PYTHONPATH=.:tools python tools/site_data.py
+	cd web && npm ci && npm run dev

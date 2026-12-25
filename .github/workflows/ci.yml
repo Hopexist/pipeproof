@@ -86,3 +86,36 @@ jobs:
         with:
           name: bugs-${{ strategy.job-index }}
           path: reports/
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/cache/restore@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
+      - uses: actions/cache@v6
+        with:
+          path: .emsdk
+          key: emsdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('web/setup.sh') }}
+      - run: ./setup.sh
+      - run: web/setup.sh
+      - run: source env.sh && make wasm && PYTHONPATH=.:tools python tools/site_data.py
+      - run: cd web && npm ci && npm run build
+      - name: Run the site in Chrome
+        run: |
+          (cd web && npm run preview) &
+          curl -s --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4173/pipeproof/
+          node web/test/browser.mjs http://localhost:4173/pipeproof/ screenshot.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: site
+          path: |
+            web/dist/
+            screenshot.png

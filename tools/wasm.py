@@ -32,7 +32,7 @@ def build(name, rtl):
     OUT.mkdir(parents=True, exist_ok=True)
     run(
         [
-            EMXX, "-std=c++20", *flags,
+            EMXX, "-std=c++20", "-include", "cstdint", *flags,  # svdpi.h needs it
             WEB / "wrapper.cpp", *sorted(objects.glob("Vcore*.cpp")),
             include / "verilated.cpp", include / "verilated_threads.cpp", objects / "stubs.o",
             "-o", OUT / f"{name}.mjs",

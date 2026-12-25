@@ -1,0 +1,35 @@
+The block tests (make unit) on the unmodified RTL and on the three bugs that survived the first blind run.
+https://github.com/Hopexist/pipeproof/actions/runs/51706302747
+
+X01 AssertionError: PIPEPROOF_SEED=1 B insn=0x7fffffff: {'imm': 'got 0x7fe, expected 0xffe'}
+X01 FAILED tb/test_blocks.py::test_block[imm_gen]
+X01 PASSED tb/test_blocks.py::test_block[alu]
+X01 PASSED tb/test_blocks.py::test_block[branch_unit]
+X01 PASSED tb/test_blocks.py::test_block[decoder]
+X01 PASSED tb/test_blocks.py::test_block[hazard_unit]
+X01 PASSED tb/test_blocks.py::test_block[load_store_unit]
+X01 PASSED tb/test_blocks.py::test_block[regfile]
+X04 AssertionError: PIPEPROOF_SEED=1 beq rs1=0x0 rs2=0x80000000 pc=0xfbbe9380 imm=0xfffff81a: {'misaligned': 'got 0x1, expected 0x0'}
+X04 FAILED tb/test_blocks.py::test_block[branch_unit]
+X04 PASSED tb/test_blocks.py::test_block[alu]
+X04 PASSED tb/test_blocks.py::test_block[decoder]
+X04 PASSED tb/test_blocks.py::test_block[hazard_unit]
+X04 PASSED tb/test_blocks.py::test_block[imm_gen]
+X04 PASSED tb/test_blocks.py::test_block[load_store_unit]
+X04 PASSED tb/test_blocks.py::test_block[regfile]
+X06 AssertionError: PIPEPROOF_SEED=1 insn=0x02001013 (None): {'illegal': 'got 0x0, expected 0x1'}
+X06 AssertionError: PIPEPROOF_SEED=1 insn=0x024a1693 (None): {'rd_addr': 'got 0xd, expected 0x0', 'rs1_addr': 'got 0x14, expected 0x0', 'illegal': 'got 0x0, expected 0x1'}
+X06 FAILED tb/test_blocks.py::test_block[decoder]
+X06 PASSED tb/test_blocks.py::test_block[alu]
+X06 PASSED tb/test_blocks.py::test_block[branch_unit]
+X06 PASSED tb/test_blocks.py::test_block[hazard_unit]
+X06 PASSED tb/test_blocks.py::test_block[imm_gen]
+X06 PASSED tb/test_blocks.py::test_block[load_store_unit]
+X06 PASSED tb/test_blocks.py::test_block[regfile]
+none PASSED tb/test_blocks.py::test_block[alu]
+none PASSED tb/test_blocks.py::test_block[branch_unit]
+none PASSED tb/test_blocks.py::test_block[decoder]
+none PASSED tb/test_blocks.py::test_block[hazard_unit]
+none PASSED tb/test_blocks.py::test_block[imm_gen]
+none PASSED tb/test_blocks.py::test_block[load_store_unit]
+none PASSED tb/test_blocks.py::test_block[regfile]

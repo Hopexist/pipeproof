@@ -60,6 +60,7 @@ jobs:
             build/official/rv32ui/*.text
             build/official/rv32ui/*.data
             build/official/directed/*.text
+            build/official/riscv-tests/LICENSE
 
   bugs:
     if: github.event_name == 'pull_request'

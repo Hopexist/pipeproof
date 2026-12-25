@@ -11,8 +11,8 @@
 | 2 | Golden model and assembler | done |
 | 3 | Working pipelined CPU with a scoreboard | done |
 | 4 | Random testing and coverage closure | done. The nightly run passed when started by hand on `main` (seeds 3000-3499); it has not run on its schedule yet |
-| 5 | Bug injection and formal | done: 12 of 12 listed bugs caught, 12 by random tests alone; both proofs pass. Blind test: 7 of 10 on the first run, 10 of 10 after broadening the tests |
-| 6 | Website running the real RTL, plain styling | not started |
+| 5 | Bug injection and formal | done: 12 of 12 listed bugs caught, 12 by random tests alone; both proofs pass. Blind test: 7 of 10 by the whole-core tests on the first run, 10 of 10 after broadening them. The three they missed (X01, X04, X06) were caught by the block tests |
+| 6 | Website running the real RTL, plain styling | built and passing in CI; the check of the live site is still to come |
 | 7 | UI/UX pass with Claude Code plugins | not started |
 
 ## Scope
@@ -151,7 +151,7 @@ Each is a patch in `bugs/`, applied to a scratch copy. `make bugs` records which
 
 ### Phase 6: Website, functional version
 
-`make wasm` compiles the clean core and each of the 12 bug variants. Variants load only when picked. A small C++ wrapper exposes `reset`, `load_program`, `step` and `read_state`.
+`make wasm` compiles the clean core, each of the 12 listed bug variants, and X01, X04 and X06: the three blind bugs that the original whole-core tests missed and the block tests caught. Variants load only when picked. A small C++ wrapper exposes `reset`, `load_program`, `step` and `read_state`.
 
 Four views in one workbench:
 
@@ -162,7 +162,7 @@ Four views in one workbench:
 
 The golden traces are exported from the Python model for a fixed set of programs, so the site never needs a second model in JavaScript.
 
-**Exit:** deployed to GitHub Pages by CI. For every bundled program, the WASM core's retire trace equals the native simulation's trace. All 12 bugs are detected in the browser. Every number shown comes from `reports/`.
+**Exit:** deployed to GitHub Pages by CI. For every bundled program, the WASM core's retire trace equals the native simulation's trace. All 15 bugs are detected in the browser. Every number shown comes from `reports/` or the recorded tables in `bugs/`, with the commit it came from.
 
 ### Phase 7: UI/UX with Claude Code plugins
 
@@ -219,7 +219,7 @@ Tried on Ubuntu 24.04 on 24 Dec 2026 with a small registered ALU, not the full C
 | SymbiYosys with z3 | A small counter proof passed |
 | Verilator C++ to WebAssembly (Emscripten 3.1.6, run in Node) | Correct results, 68 KB gzipped, 1 million cycles in about 0.1 s |
 
-The bundle is about a 690 MB download and 2.2 GB unpacked. The full CPU will build more slowly and run more slowly than these figures. The WebAssembly build has not been tried in an actual browser yet; do that first in Phase 6.
+The bundle is about a 690 MB download and 2.2 GB unpacked. The full CPU will build more slowly and run more slowly than these figures. The WebAssembly build was first tried in an actual browser at the start of Phase 6, and works.
 
 **Platform:** Linux, macOS, or Windows through WSL2. To install nothing at all, open the repo in GitHub Codespaces.
 

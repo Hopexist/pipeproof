@@ -1,0 +1,17 @@
+`verilator_config
+// Lets the website read the inside of the core. rtl/ itself stays untouched.
+public_flat_rd -module "core" -var "if_pc"
+public_flat_rd -module "core" -var "halted"
+public_flat_rd -module "core" -var "stall_if_id"
+public_flat_rd -module "core" -var "flush_id"
+public_flat_rd -module "core" -var "flush_ex"
+public_flat_rd -module "core" -var "flush_mem"
+public_flat_rd -module "core" -var "id_valid"
+public_flat_rd -module "core" -var "id_pc"
+public_flat_rd -module "core" -var "ex_valid"
+public_flat_rd -module "core" -var "ex_pc"
+public_flat_rd -module "core" -var "ex_redirect"
+public_flat_rd -module "core" -var "ex_fwd_rs1"
+public_flat_rd -module "core" -var "ex_fwd_rs2"
+public_flat_rd -module "core" -var "mem_valid"
+public_flat_rd -module "core" -var "mem_pc"

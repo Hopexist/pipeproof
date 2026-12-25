@@ -4,7 +4,6 @@ A bug counts as caught only if it builds and a scoreboard comparison or an asser
 Build failures, crashes and timeouts are reported as what they are, never as a catch.
 """
 
-import json
 import os
 import re
 import shutil
@@ -17,6 +16,7 @@ from threading import Semaphore
 
 import yaml
 
+import report
 from lib.simulate import ROOT, build, core_sources, simulate
 
 SUITES = {"random": "tb_random", "directed": "tb_core", "rv32ui": "tb_rv32ui"}
@@ -123,6 +123,7 @@ def main(catalogue):
         results = list(pool.map(lambda bug: run_bug(bug["id"], folder / f"{bug['id']}.patch"), bugs))
     minutes = (time.monotonic() - start) / 60
 
+    print("\nWhole-core tests only. SURVIVED says nothing about the block tests in 'make unit'.")
     print(f"\n{'':4} {'random':36} {'directed':40} {'rv32ui':28} bug")
     for bug, suites in zip(bugs, results):
         print(f"{bug['id']:4} {cell(suites['random']):36} {cell(suites['directed']):40} {cell(suites['rv32ui']):28} {bug['title']}")
@@ -135,10 +136,7 @@ def main(catalogue):
     odd = [b["id"] for b, s in zip(bugs, results) if any(r["outcome"] in ("error", "timeout") for r in s.values())]
     print(f"\ncaught {sum(caught)} of {len(bugs)}, by random programs alone {by_random}, errors or timeouts: {odd or 'none'}")
     print(f"took {minutes:.1f} min with up to {SEEDS} seeds per bug")
-    reports = ROOT / "reports"
-    reports.mkdir(exist_ok=True)
-    report = {"seeds": SEEDS, "clean": clean, "bugs": [bug | {"results": r} for bug, r in zip(bugs, results)]}
-    (reports / f"{folder.name}.json").write_text(json.dumps(report, indent=2) + "\n")
+    report.write(folder.name, {"seeds": SEEDS, "clean": clean, "bugs": [bug | {"results": r} for bug, r in zip(bugs, results)]})
     if odd or not all(caught) or by_random < MIN_BY_RANDOM.get(folder.name, 0):
         sys.exit("not good enough: see the table")
 

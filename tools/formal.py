@@ -14,6 +14,8 @@ from pathlib import Path
 
 import yaml
 
+import report
+
 ROOT = Path(__file__).resolve().parent.parent
 PROOFS = {"rtl/alu.sv": "alu", "rtl/hazard_unit.sv": "hazard"}
 
@@ -55,6 +57,8 @@ def main():
         print(f"{'ok ' if good else 'BAD'} {label:5} {proof:6} {task:5} {outcome:4} {', '.join(found)}")
         if not good:
             print(log)
+    keys = ("target", "proof", "task", "outcome", "found", "good")
+    report.write("formal", {"runs": [dict(zip(keys, (*job[:3], *result[:3]))) for job, result in zip(jobs, results)]})
     if not all(good for _, _, good, _ in results):
         sys.exit("formal: something above is not as it must be")
 

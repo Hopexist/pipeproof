@@ -10,6 +10,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import report
 from lib.coverage import ALL_BINS, REQUIRED, reason_excluded
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,11 +65,14 @@ def summarize(text):
 
 
 def functional(runs):
-    """runs: (testbench, bin hits) for each program that ran."""
-    hits, random_hits = defaultdict(int), defaultdict(int)
-    for testbench, run in runs:
+    """runs: (testbench, seed, the directed program's name or None, bin hits) for each program that ran."""
+    hits, random_hits, examples, seeds = defaultdict(int), defaultdict(int), {}, set()
+    for testbench, seed, program, run in sorted(runs, key=lambda r: (r[2] is None, r[2] or "", r[0] != "tb_random", r[1])):
+        if testbench == "tb_random":
+            seeds.add(seed)
         for name, count in run.items():
             hits[name] += count
+            examples.setdefault(name, {"testbench": testbench, "seed": seed, "program": program})
             if testbench == "tb_random":
                 random_hits[name] += count
 
@@ -83,6 +87,8 @@ def functional(runs):
         "missed_by_random": [b for b in REQUIRED if not random_hits[b]],
         "excluded": {b: reason_excluded(b) for b in ALL_BINS if reason_excluded(b)},
         "hits": {b: hits[b] for b in REQUIRED},
+        "examples": {b: examples[b] for b in REQUIRED if b in examples},  # a directed program if there is one, else a random one
+        "random_programs": len(seeds),
     }
 
 
@@ -112,13 +118,13 @@ def main():
     )
     summary = summarize(merged.read_text())
     runs = [
-        (path.parent.parent.name, json.loads(line))
+        (path.parent.parent.name, int(path.parent.name.removeprefix("seed_")), line["program"], line["hits"])
         for path in sorted((ROOT / "build").rglob("functional.jsonl"))
         if counted(path)
-        for line in path.read_text().splitlines()
+        for line in map(json.loads, path.read_text().splitlines())
     ]
     summary["functional"] = bins = functional(runs)
-    (reports / "coverage.json").write_text(json.dumps(summary, indent=2) + "\n")
+    report.write("coverage", summary)
     for name, kinds in {**summary["files"], "TOTAL": summary["total"]}.items():
         print(Path(name).name, *(f"{kind} {c['hit']}/{c['total']}" for kind, c in kinds.items()), sep="  ")
     print(f"missed, gated: {len(summary['missed']['gated'])}", *summary["missed"]["gated"], sep="\n  ")

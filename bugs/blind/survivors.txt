@@ -1,4 +1,4 @@
-The three blind bugs that survived the first run are testbench gaps, not harmless changes.
+The three blind bugs that the original whole-core tests missed are gaps in those tests, not harmless changes.
 Each program below passes on the unmodified core and fails on the buggy one, compared with the
 golden model. Recorded from https://github.com/Hopexist/pipeproof/actions/runs/51697056808
 

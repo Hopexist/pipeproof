@@ -43,7 +43,7 @@ def simulate(top, testbench, seed=SEED, random_init=False, out=None, waves=False
     out = ROOT / "build" / (out or top)
     test_dir = out / testbench / f"seed_{seed}{'_random_init' if random_init else ''}"
     test_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("results.txt", "functional.jsonl"):  # testbenches append to these
+    for name in ("results.txt", "functional.jsonl", "traces.jsonl"):  # testbenches append to these
         (test_dir / name).unlink(missing_ok=True)
     results = get_runner("verilator").test(
         hdl_toplevel=top,

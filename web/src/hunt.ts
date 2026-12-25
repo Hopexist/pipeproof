@@ -96,8 +96,8 @@ export async function bugHunt(open: (place: Place) => void) {
 export async function results() {
   const { listed, blindFirst, blindAfter, formal, coverage } = await load("results");
   const from = (path: string, t: { run: string; commit: string }) => el("span", {}, file(path), ", commit ", commit(t.commit), ", ", link(t.run, "CI run"));
-  const suites = (t: typeof listed) =>
-    el("details", {}, el("summary", {}, "Which test caught which bug first"), table(["Bug", "Random", "Directed", "rv32ui"], Object.entries(t.rows).map(([id, s]) => [id, s.random.where, s.directed.where, s.rv32ui.where])));
+  const suites = (which: string, t: typeof listed) =>
+    el("details", {}, el("summary", {}, `What caught each bug first: ${which}`), table(["Bug", "Random", "Directed", "rv32ui"], Object.entries(t.rows).map(([id, s]) => [id, s.random.where, s.directed.where, s.rv32ui.where])));
   const { functional, total } = coverage;
   return [
     el("h2", {}, "Results"),
@@ -111,7 +111,7 @@ export async function results() {
       ],
     ),
     el("p", {}, "The blind bugs were written without looking at the tests, and committed before the tests ran. The whole-core tests missed X01, X04 and X06 at first. The block tests, which check one module at a time, caught all three."),
-    suites(listed), suites(blindFirst), suites(blindAfter),
+    suites("listed bugs", listed), suites("blind bugs, first run", blindFirst), suites("blind bugs, after the fixes", blindAfter),
     el("h3", {}, "Coverage"),
     el("p", {}, `Line ${total.line.percent}%, branch ${total.branch.percent}%, functional bins ${functional.total.hit} of ${functional.total.total}. From reports/coverage.json, commit `, commit(coverage.commit), "."),
     el("h3", {}, "Formal proofs"),

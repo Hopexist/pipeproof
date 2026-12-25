@@ -94,7 +94,7 @@ export async function bugHunt(open: (place: Place) => void) {
 }
 
 export async function results() {
-  const { listed, blindFirst, blindAfter, formal, coverage } = await load("results");
+  const { listed, blindFirst, blindAfter, blockTests, formal, coverage } = await load("results");
   const from = (path: string, t: { run: string; commit: string }) => el("span", {}, file(path), ", commit ", commit(t.commit), ", ", link(t.run, "CI run"));
   const suites = (which: string, t: typeof listed) =>
     el("details", {}, el("summary", {}, `What caught each bug first: ${which}`), table(["Bug", "Random", "Directed", "rv32ui"], Object.entries(t.rows).map(([id, s]) => [id, s.random.where, s.directed.where, s.rv32ui.where])));
@@ -105,12 +105,12 @@ export async function results() {
     table(
       ["Test", "Result", "Recorded in"],
       [
-        ["12 listed bugs", `${listed.caught} of ${listed.total} caught, ${listed.byRandom} by random programs alone`, from("bugs/after_fix.txt", listed)],
-        ["10 blind bugs", `${blindFirst.caught} of ${blindFirst.total} by the whole-core tests on the first run`, from("bugs/blind/first_run.txt", blindFirst)],
-        ["The same 10, after the fixes", `${blindAfter.caught} of ${blindAfter.total} by the whole-core tests`, from("bugs/blind/after_fix.txt", blindAfter)],
+        [`${listed.total} listed bugs`, `${listed.caught} of ${listed.total} caught, ${listed.byRandom} by random programs alone`, from("bugs/after_fix.txt", listed)],
+        [`${blindFirst.total} blind bugs`, `${blindFirst.caught} of ${blindFirst.total} by the whole-core tests on the first run`, from("bugs/blind/first_run.txt", blindFirst)],
+        ["The same blind bugs, after the fixes", `${blindAfter.caught} of ${blindAfter.total} by the whole-core tests`, from("bugs/blind/after_fix.txt", blindAfter)],
       ],
     ),
-    el("p", {}, "The blind bugs were written without looking at the tests, and committed before the tests ran. The whole-core tests missed X01, X04 and X06 at first. The block tests, which check one module at a time, caught all three."),
+    el("p", {}, `The blind bugs were written from the RTL and the RISC-V specification alone, and committed before the tests ran on them. The original whole-core tests missed ${Object.keys(blockTests.rows).join(", ")}. The block tests, which check one module at a time, caught them.`),
     suites("listed bugs", listed), suites("blind bugs, first run", blindFirst), suites("blind bugs, after the fixes", blindAfter),
     el("h3", {}, "Coverage"),
     el("p", {}, `Line ${total.line.percent}%, branch ${total.branch.percent}%, functional bins ${functional.total.hit} of ${functional.total.total}. From reports/coverage.json, commit `, commit(coverage.commit), "."),

@@ -67,7 +67,7 @@ def summarize(text):
 def functional(runs):
     """runs: (testbench, seed, the directed program's name or None, bin hits) for each program that ran."""
     hits, random_hits, examples, seeds = defaultdict(int), defaultdict(int), {}, set()
-    for testbench, seed, program, run in sorted(runs, key=lambda r: (r[2] is None, r[2] or "", r[0], r[1])):
+    for testbench, seed, program, run in sorted(runs, key=lambda r: (r[2] is None, r[2] or "", r[0] != "tb_random", r[1])):
         if testbench == "tb_random":
             seeds.add(seed)
         for name, count in run.items():
@@ -87,7 +87,7 @@ def functional(runs):
         "missed_by_random": [b for b in REQUIRED if not random_hits[b]],
         "excluded": {b: reason_excluded(b) for b in ALL_BINS if reason_excluded(b)},
         "hits": {b: hits[b] for b in REQUIRED},
-        "examples": {b: examples[b] for b in REQUIRED if b in examples},  # a directed program if there is one
+        "examples": {b: examples[b] for b in REQUIRED if b in examples},  # a directed program if there is one, else a random one
         "random_programs": len(seeds),
     }
 

@@ -12,7 +12,7 @@
 | 3 | Working pipelined CPU with a scoreboard | done |
 | 4 | Random testing and coverage closure | done. The nightly run passed when started by hand on `main` (seeds 3000-3499); it has not run on its schedule yet |
 | 5 | Bug injection and formal | done: 12 of 12 listed bugs caught, 12 by random tests alone; both proofs pass. Blind test: 7 of 10 by the whole-core tests on the first run, 10 of 10 after broadening them. The three they missed (X01, X04, X06) were caught by the block tests |
-| 6 | Website running the real RTL, plain styling | not started |
+| 6 | Website running the real RTL, plain styling | built and passing in CI; the check of the live site is still to come |
 | 7 | UI/UX pass with Claude Code plugins | not started |
 
 ## Scope

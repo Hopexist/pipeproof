@@ -54,7 +54,9 @@ async function pickBug(id) {
 try {
   if (commit) {
     // A deployment can take a while to reach every server.
-    for (let left = 60; (await (await fetch(`${url}data/native.json?${Date.now()}`)).json()).commit !== commit; left--) {
+    const shown = async () => (await fetch(`${url}data/native.json`, { cache: "no-store" })).json().then((data) => data.commit);
+    for (let left = 120, found; (found = await shown().catch((error) => error.message)) !== commit; left--) {
+      console.log(`waiting for commit ${commit}: ${found}`);
       assert(left, `${url} still does not show commit ${commit}`);
       await new Promise((r) => setTimeout(r, 5000));
     }

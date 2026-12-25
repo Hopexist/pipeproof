@@ -28,6 +28,24 @@ def test_after_the_fixes():
         assert any(cell["where"] != "SURVIVED" for cell in row.values())
 
 
+def test_a_directed_program_now_catches_each_survivor():
+    rows = bug_table(BLIND / "after_fix.txt")["rows"]
+    where = {bug: rows[bug]["directed"]["where"].split(",")[0] for bug in ("X01", "X04", "X06")}
+    assert where == {"X01": "far_branch", "X04": "branch_not_taken_misaligned", "X06": "illegal_slli"}
+
+
+def test_readme_shows_the_recorded_scores():
+    listed, first, after = (bug_table(ROOT / "bugs" / name) for name in ("after_fix.txt", "blind/first_run.txt", "blind/after_fix.txt"))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for row, table in (
+        ("| Listed bugs | {caught} of {total} caught, {byRandom} by random programs alone |", listed),
+        ("| Blind bugs | {caught} of {total} by the whole-core tests on the first run |", first),
+        ("| Blind bugs, after the fixes | {caught} of {total} by the whole-core tests |", after),
+    ):
+        lines = [line for line in readme.splitlines() if line.startswith(row.format(**table))]
+        assert len(lines) == 1 and lines[0].endswith(f"commit {table['commit']} |")
+
+
 def test_a_cut_off_table_is_refused(tmp_path):
     lines = (BLIND / "first_run.txt").read_text(encoding="utf-8").splitlines(keepends=True)
     (tmp_path / "cut.txt").write_text("".join(line for line in lines if not line.startswith("X07")), encoding="utf-8")

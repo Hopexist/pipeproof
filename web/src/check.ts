@@ -40,10 +40,10 @@ export async function check() {
       output.dataset.good = String(good);
       return [output];
     });
-  const native = await load("native");
+  const [native, { bugs }] = await Promise.all([load("native"), load("results")]);
   return [
     el("h2", {}, "Check everything"),
-    el("p", {}, "Runs every bundled program on the unmodified core and compares each retired instruction, and its cycle, with the native simulation at commit ", commit(native.commit), ". Then hunts all 15 bugs. This downloads all 16 cores."),
+    el("p", {}, "Runs every bundled program on the unmodified core and compares each retired instruction, and its cycle, with the native simulation at commit ", commit(native.commit), `. Then hunts all ${bugs.length} bugs. This downloads all ${bugs.length + 1} cores.`),
     el("p", {}, el("button", { type: "button", id: "start", onclick: start }, "Run")),
     box,
   ];

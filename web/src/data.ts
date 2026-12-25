@@ -1,4 +1,4 @@
-// The files that tools/site_data.py exports. Nothing on the site is typed in by hand.
+// The files that tools/site_data.py exports. No result on the site is typed in by hand.
 
 export interface Program {
   name: string;

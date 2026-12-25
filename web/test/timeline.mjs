@@ -1,5 +1,5 @@
 // Checks the diagram's model of the pipeline against the real RTL: every program, on every core.
-// node web/test/timeline.mjs [bugs that Phase 5 recorded are read from the site's own data]
+// Run it after 'make wasm site-data': node web/test/timeline.mjs
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { firstDifference, loadCore, runProgram, trace } from "../src/core.ts";
@@ -58,6 +58,7 @@ assert.deepEqual(rows.filter((r) => r.dropped).map((r) => r.pc), [0x40, 0x44, 0x
 const b04 = runProgram(cores.B04, load_use.words);
 const effect = firstEffect(clean, b04, load_use);
 assert.deepEqual(effect, { cycle: 11, signal: "stall_if_id", expected: 1, actual: 0 });
+assert.equal(caption(b04, 12, load_use), "Cycle 13: `sw a4, 4(s0)` takes a4 from `lw a4, 0(s0)`, which has not loaded it yet.");
 const caught = catchOf(b04, load_use);
 assert.equal(caught.cycle, 15);
 assert.deepEqual(caught.difference.wrong, ["mem_wdata"]);
@@ -74,4 +75,10 @@ for (const { id } of bugs) {
   assert(first && first.cycle + 1 <= (cycle ?? cycles.length), id);
   console.log(`${id} ${program.name}: ${first.signal} is wrong from cycle ${first.cycle + 1}, caught in cycle ${cycle ?? "none"}`);
 }
+// A bug can act without a wrong result. The site then must not say that the program never meets it.
+const quiet = bugs.flatMap(({ id }) => programs.filter((p) => {
+  const cycles = runProgram(cores[id], p.words);
+  return !catchOf(cycles, p) && firstEffect(runProgram(cores.clean, p.words), cycles, p);
+}).map((p) => `${id} ${p.name}`));
+console.log(`${quiet.length} pairs of bug and program where the bug acts and nothing goes wrong, such as ${quiet[0]}`);
 console.log("timeline test passed");

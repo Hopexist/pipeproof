@@ -59,7 +59,8 @@ export function forwards(c: Cycle, program: Program): Forward[] {
 
 export const nameOf = (pc: number, program: Program) => program.asm[pc / 4] ?? `0x${pc.toString(16)} (no code)`;
 
-const short = (value: number) => "0x" + value.toString(16);
+const LOAD = 0x03; // the opcode of every load
+const short = (value: number) => `\`0x${value.toString(16)}\``;
 const plural = (count: number, one: string) => `${["no", "one", "two", "three"][count] ?? count} ${one}${count === 1 ? "" : "s"}`;
 
 /** What happens in a cycle, in one line. Text between backticks is code. */
@@ -81,13 +82,14 @@ function event(cycles: Cycle[], cycle: number, program: Program): string {
     let [first, end] = [cycle, cycle];
     while (cycles[first - 1]?.stall_if_id) first--;
     while (cycles[end]?.stall_if_id) end++;
-    const loading = c.ex_valid && (program.words[c.ex_pc / 4] & 0x7f) === 0x03;
+    const loading = c.ex_valid && (program.words[c.ex_pc / 4] & 0x7f) === LOAD;
     return `${name(c.id_pc)} waits ${plural(end - first, "cycle")}${loading ? ` for ${name(c.ex_pc)} to finish loading` : ""}`;
   }
   const taken = forwards(c, program);
   if (taken.length) {
     const from = taken.map(({ register, stage }) => `${register} from ${name(stage === 3 ? c.mem_pc : c.pc)}`);
-    return `${name(c.ex_pc)} takes ${[...new Set(from)].join(" and ")}, before the registers have it`;
+    const early = taken.some(({ stage }) => stage === 3) && (program.words[c.mem_pc / 4] & 0x7f) === LOAD; // only a broken core does this
+    return `${name(c.ex_pc)} takes ${[...new Set(from)].join(" and ")}, ${early ? "which has not loaded it yet" : "before the registers have it"}`;
   }
   if (c.retire_valid && c.mem_wmask) return `${name(c.pc)} finishes and stores ${short(c.mem_wdata)}`;
   if (c.retire_valid && c.rd_addr) return `${name(c.pc)} finishes and writes ${short(c.rd_wdata)} to ${ABI[c.rd_addr]}`;

@@ -54,7 +54,7 @@ function change(patch: string) {
 }
 
 /** What the scoreboard saw, and the lines in the RTL that caused it. */
-export function verdict(bug: Bug, results: Results, found: Catch | null, { fields, programs }: Data["programs"], moments: Child, ran: string[]) {
+export function verdict(bug: Bug, results: Results, found: Catch | null, { fields, programs }: Data["programs"], moments: Child, ran: string[], acts: number | null) {
   const cell = (values: number[] | null, field: string) => el("code", {}, values ? hex(values[fields.indexOf(field)]) : "nothing");
   const module = bug.file.replace(/^.*\/|\.sv$/g, "");
   return el("div", { className: "verdict" },
@@ -62,7 +62,7 @@ export function verdict(bug: Bug, results: Results, found: Catch | null, { field
       el("h3", {}, el("strong", {}, found ? `${bug.id} caught` : `${bug.id} not caught by this program`)),
       found
         ? el("p", {}, `The program ${found.program.name} exposed it. Every finished instruction is compared with a separate golden model.`)
-        : el("p", {}, "Every instruction of this program still matches the golden model, because the program never runs into the bug."),
+        : el("p", {}, acts ? `The bug acts in cycle ${acts}, but every instruction still finishes with the right values. It takes another program to expose it.` : "The bug makes no difference to this program."),
       moments,
       found && table(["Signal", "Expected", "Actual"], found.difference.wrong.map((field) => [el("code", {}, field), cell(found.difference.expected, field), cell(found.difference.actual, field)])),
     ),

@@ -168,7 +168,7 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
         const { difference } = found;
         const field = difference.wrong[0];
         const { expected, actual } = verdictValues(found, field);
-        return `Cycle ${cursor + 1}: caught. \`${nameOf(c.pc, program!)}\` finishes with ${field} ${actual}, and the golden model expected ${expected}.`;
+        return `Cycle ${cursor + 1}: caught. \`${nameOf(c.pc, program!)}\` finishes with \`${field}\` \`${actual}\`, and the golden model expected \`${expected}\`.`;
       }
       if (effect?.cycle === cursor) return `Cycle ${cursor + 1}: the bug acts here. ${explain(effect)}`;
       return caption(cycles, cursor, program!);
@@ -187,7 +187,8 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
   function explain({ signal, expected, actual, cycle }: Effect) {
     const waiting = `\`${nameOf(run.cycles[cycle].id_pc, run.program!)}\``;
     if (signal === "stall_if_id") return expected ? `${waiting} should wait here for its data, but this broken CPU lets it go on.` : `${waiting} waits here for no reason.`;
-    return `\`${signal}\` is ${show(signal, actual)}, and ${show(signal, expected)} on the working CPU.`;
+    const value = (v: number) => (signal.includes("fwd") ? show(signal, v) : `\`${show(signal, v)}\``);
+    return `\`${signal}\` is ${value(actual)}, and ${value(expected)} on the working CPU.`;
   }
 
   /** Show a finished run in the diagram that is already on the page. */
@@ -249,7 +250,7 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
       hint.textContent = `Bug ${id} is in the CPU now. ${bug.title.replace(/\.$/, "")}.`;
       await playTo(found ? Math.max(0, (run.effect?.cycle ?? end()) - 2) : 0, end());
       if (asked !== id) return [];
-      return [verdict(bug, results, found, data, moments(bug), ran), others(bug, results.bugs)];
+      return [verdict(bug, results, found, data, moments(bug), ran, run.effect && run.effect.cycle < run.count ? run.effect.cycle + 1 : null), others(bug, results.bugs)];
     });
   }
 
@@ -283,6 +284,7 @@ export function workbench(top: HTMLElement, below: HTMLElement, action: HTMLButt
     const on = event.target as HTMLElement;
     if (on.closest("select, input:not([type=checkbox]), textarea")) return;
     if (event.key === " " && on.closest("button, summary, a, input")) return;
+    if (/^( |Arrow.*)$/.test(event.key) && on.closest("[tabindex='0']:not(.diagram)")) return; // these scroll the panel that has the focus
     const act: Record<string, () => void> = {
       " ": () => (timer ? pause() : start(run.count - 1)),
       ArrowLeft: () => jump(cursor - 1),

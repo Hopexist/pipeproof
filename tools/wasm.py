@@ -17,7 +17,8 @@ EMSCRIPTEN = ROOT / ".emsdk" / "upstream" / "emscripten"
 EXPORTS = "_field_names,_load_program,_reset,_step,_read_state"
 
 NOTICE = """The .wasm and .mjs files on this site are the PipeProof CPU, compiled by Verilator and Emscripten.
-They contain code from the projects below. Everything else is PipeProof, under the MIT license:
+They contain code from the projects below, except for the fonts, which are separate files.
+Everything else is PipeProof, under the MIT license:
 https://github.com/Hopexist/pipeproof/blob/main/LICENSE
 
 

@@ -91,6 +91,17 @@ try {
     assert.equal(await text(".caption"), "Cycle 15: caught. sw a4, 4(s0) finishes with mem_wdata 0x00010000, and the golden model expected 0x00000007.");
     assert.match(caught, /B04 caught.*acts in cycle 12: sw a4, 4\(s0\) should wait.*catches B04 in cycle 15.*mem_wdata\s+0x00000007\s+0x00010000.*module\s+hazard_unit.*ex_rd == id_rs1;/s);
     assert.equal(await chrome.evaluate(`document.querySelectorAll(".others button").length`), 14);
+    if (width === 375) {
+      // The arrow keys scroll a wide panel that has the focus, and move the cursor everywhere else.
+      const press = async (selector) => {
+        await chrome.evaluate(`document.querySelector("${selector}").focus()`);
+        await chrome.key("ArrowRight", 39);
+        await new Promise((r) => setTimeout(r, 400));
+        return [await text("output"), await chrome.evaluate(`document.querySelector(".heat .scroll").scrollLeft > 0`)];
+      };
+      assert.deepEqual(await press(".heat .scroll"), ["cycle 15 of 21", true]);
+      assert.deepEqual(await press("#break"), ["cycle 16 of 21", true]);
+    }
     assert.equal(await chrome.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`), 0);
   }
   console.log(await text(".caption"));
@@ -99,6 +110,19 @@ try {
   assert.deepEqual(chrome.takeProblems(), []);
 
   assert((await text("main")).includes("7 of 10 by the whole-core tests on the first run"));
+  console.log("\n== every bug, planted with its own button");
+  const { bugs } = await (await fetch(`${url}data/results.json`)).json();
+  await chrome.resize(1440, 900);
+  await chrome.open(url);
+  for (const { id, file } of bugs) {
+    const said = await pickBug(id);
+    const [, program, cycle] = outcome.match(new RegExp(`^${id} caught by (\\w+), cycle (\\d+)`, "m"));
+    assert(said.includes(`The program ${program} exposed it`) && said.includes(`catches ${id} in cycle ${cycle},`), said);
+    assert(said.includes(`module ${file.match(/(\w+)\.sv$/)[1]}`) && (await text(".caption")).startsWith(`Cycle ${cycle}: caught.`));
+    console.log(await text(".caption"));
+  }
+  assert.deepEqual(chrome.takeProblems(), []);
+
   for (const id of ["X01", "X04", "X06"]) {
     await chrome.open(url);
     console.log(`\n${(await pickBug(id)).split("\n")[0]}`);

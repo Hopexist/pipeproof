@@ -56,6 +56,9 @@ export async function openChrome() {
       throw new Error(`waited ${seconds} s for ${expression}\n${await evaluate("document.body.innerText")}`);
     },
     resize: (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }),
+    async key(key, windowsVirtualKeyCode) {
+      for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
+    },
     async screenshot(path) {
       writeFileSync(path, Buffer.from((await send("Page.captureScreenshot")).data, "base64"));
     },

@@ -120,7 +120,8 @@ try {
 
     console.log("== one corrupted value in one native trace fails the check");
     const native = JSON.parse(await readFile(join(DIST, "data/native.json"), "utf8"));
-    native.traces.memory[7][8] ^= 1; // rd_wdata of record 7
+    const { fields } = JSON.parse(await readFile(join(DIST, "data/programs.json"), "utf8"));
+    native.traces.memory[7][1 + fields.indexOf("rd_wdata")] ^= 1; // each record starts with its cycle
     replaced.set("/pipeproof/data/native.json", JSON.stringify(native));
     const corrupted = await checkEverything();
     console.log(corrupted.split("\n").filter((l) => /DIFFERS|programs:|bugs caught|FAIL|PASS/.test(l)).join("\n"));

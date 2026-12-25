@@ -1,0 +1,11 @@
+--- a/rtl/regfile.sv
++++ b/rtl/regfile.sv
+@@ -21,6 +21,6 @@
+   end
+ 
+   // A read in the write cycle returns the new value.
+-  assign rs1_rdata = write && rd_addr == rs1_addr ? rd_wdata : regs[rs1_addr];
+-  assign rs2_rdata = write && rd_addr == rs2_addr ? rd_wdata : regs[rs2_addr];
++  assign rs1_rdata = regs[rs1_addr];
++  assign rs2_rdata = regs[rs2_addr];
+ endmodule

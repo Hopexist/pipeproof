@@ -93,8 +93,8 @@ def failures(code, functional_report):
 
 
 def counted(path):
-    """Random start values are not something a test did, and a replay repeats a seed."""
-    return "replay" not in path.parts and not path.parent.name.endswith("_random_init")
+    """Random start values are not something a test did, a replay repeats a seed, and a bug is not our core."""
+    return not {"replay", "bugs"} & set(path.relative_to(ROOT / "build").parts) and not path.parent.name.endswith("_random_init")
 
 
 def main():

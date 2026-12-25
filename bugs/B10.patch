@@ -1,0 +1,10 @@
+--- a/rtl/branch_unit.sv
++++ b/rtl/branch_unit.sv
+@@ -30,6 +30,6 @@
+ 
+   assign sum        = (is_jalr ? rs1 : pc) + imm;
+   assign redirect   = is_jal || is_jalr || (is_branch && condition);
+-  assign target     = {sum[31:1], sum[0] && !is_jalr};
++  assign target     = sum;
+   assign misaligned = redirect && target[1:0] != 2'b00;
+ endmodule

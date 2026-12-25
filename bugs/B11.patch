@@ -1,0 +1,11 @@
+--- a/rtl/core.sv
++++ b/rtl/core.sv
+@@ -201,7 +201,7 @@
+     mem_next_pc    <= ex_next_pc;
+     mem_rd         <= ex_rd;
+     mem_result     <= ex_result;
+-    mem_store_data <= ex_rs2_value;
++    mem_store_data <= ex_rs2_data;
+     mem_is_load    <= ex_is_load;
+     mem_is_store   <= ex_is_store;
+     mem_early_trap <= ex_trap || ex_misaligned;

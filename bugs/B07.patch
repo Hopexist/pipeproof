@@ -1,0 +1,11 @@
+--- a/rtl/branch_unit.sv
++++ b/rtl/branch_unit.sv
+@@ -22,7 +22,7 @@
+       BR_NE:   condition = rs1 != rs2;
+       BR_LT:   condition = $signed(rs1) < $signed(rs2);
+       BR_GE:   condition = $signed(rs1) >= $signed(rs2);
+-      BR_LTU:  condition = rs1 < rs2;
++      BR_LTU:  condition = $signed(rs1) < $signed(rs2);
+       BR_GEU:  condition = rs1 >= rs2;
+       default: condition = 1'b0;
+     endcase

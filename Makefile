@@ -58,7 +58,13 @@ regress:
 replay:
 	PIPEPROOF_SEED=$(or $(SEED),$(error usage: make replay SEED=n)) pytest -q -rP tb/test_replay.py
 
-bugs formal:
+# Plant each bug in bugs/, or in CATALOGUE, and require a test to notice. Run 'make official' first.
+CATALOGUE = bugs
+bugs: SEEDS = 500
+bugs:
+	PYTHONPATH=.:tb:tools python tools/bugs.py $(CATALOGUE)
+
+formal:
 	@echo "'make $@' arrives in Phase 5 (see PLAN.md)" >&2; exit 1
 
 wasm web:

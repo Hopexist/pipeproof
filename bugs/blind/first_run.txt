@@ -1,0 +1,34 @@
+First run of the 10 blind bugs. They were committed unread in 578c4c2, before this run.
+https://github.com/Hopexist/pipeproof/actions/runs/51695780009 (tests and runner as in commit ea71166)
+
+unmodified core:
+  random survived (520 runs passed)
+  directed survived (2 runs passed)
+  rv32ui survived (2 runs passed)
+
+     random                               directed                                 rv32ui                       bug
+X01  SURVIVED                             SURVIVED                                 SURVIVED                     The B-type immediate fills bit 11 with the sign bit instead of instruction bit 7.
+X02  seed 1, cycle 174                    stall_behind_branch, cycle 20            SURVIVED                     The load-use check does not require the instruction in EX to be valid.
+X03  seed 5, cycle 140                    SURVIVED                                 slt, cycle 73                SLT and SLTI take the sign of the 32-bit difference and ignore signed overflow.
+X04  SURVIVED                             SURVIVED                                 SURVIVED                     A branch that is not taken still traps when its target is misaligned.
+X05  seed 1, cycle 70                     cpi_load_use, cycle 16                   ld_st, cycle 12              Store data is forwarded from MEM but not from WB.
+X06  SURVIVED                             SURVIVED                                 SURVIVED                     SLLI accepts a six-bit shift amount, as in RV64, instead of treating it as illegal.
+X07  seed 46, cycle 169                   trap_misaligned_store, cycle 8           SURVIVED                     A halfword access is treated as misaligned only when it crosses a word boundary.
+X08  seed 1, cycle 23                     cpi_loop, cycle 29                       add, cycle 445               The register file's write-through path for rs2 does not exclude x0.
+X09  seed 5, cycle 165                    trap_misaligned_load, cycle 8            SURVIVED                     A load that traps on a misaligned address still writes its destination register.
+X10  seed 1, cycle 204                    cpi_loop, cycle 14                       SURVIVED                     Forwarding from WB to rs2 does not check that the instruction in WB is valid.
+
+first thing to notice each bug
+X01  random: 520 runs passed | directed: 2 runs passed | rv32ui: 2 runs passed
+X02  random: scoreboard: no instruction retired for 10 cycles after it was due | directed: scoreboard: wrong timing: addi a2, t2, 5 was due in cycle 19 | rv32ui: 2 runs passed
+X03  random: scoreboard: wrong rd_wdata | directed: 2 runs passed | rv32ui: scoreboard: wrong rd_wdata
+X04  random: 520 runs passed | directed: 2 runs passed | rv32ui: 2 runs passed
+X05  random: scoreboard: wrong mem_wdata | directed: scoreboard: wrong mem_wdata | rv32ui: scoreboard: wrong mem_wdata
+X06  random: 520 runs passed | directed: 2 runs passed | rv32ui: 2 runs passed
+X07  random: scoreboard: wrong next_pc, mem_addr, mem_wmask, trap | directed: scoreboard: wrong next_pc, mem_addr, mem_wmask, mem_wdata, trap | rv32ui: 2 runs passed
+X08  random: scoreboard: wrong mem_wdata | directed: scoreboard: wrong next_pc | rv32ui: scoreboard: wrong rd_wdata
+X09  random: scoreboard: wrong rd_addr, rd_wdata | directed: scoreboard: wrong rd_addr, rd_wdata | rv32ui: 2 runs passed
+X10  random: scoreboard: wrong rd_wdata | directed: scoreboard: wrong mem_wdata | rv32ui: 2 runs passed
+
+caught 7 of 10, by random programs alone 7, errors or timeouts: none
+took 7.2 min with up to 500 seeds per bug

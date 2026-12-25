@@ -1,7 +1,12 @@
 BLOCKS := alu regfile imm_gen decoder branch_unit load_store_unit hazard_unit
 JOBS := $(shell getconf _NPROCESSORS_ONLN)
 
-.PHONY: lint lint-core unit unit-tools directed $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
+# Random programs: seeds FIRST_SEED to FIRST_SEED + SEEDS - 1.
+SEEDS = 20
+FIRST_SEED = 1
+export SEEDS FIRST_SEED
+
+.PHONY: lint lint-core unit unit-tools core-tests $(BLOCKS:%=lint-%) $(BLOCKS:%=unit-%)
 .PHONY: test official rv32ui cov clean regress bugs formal wasm web replay
 
 lint: $(BLOCKS:%=lint-%) lint-core
@@ -22,12 +27,13 @@ unit-tools:
 $(BLOCKS:%=unit-%): unit-%:
 	pytest -q "tb/test_blocks.py::test_block[$*]"
 
-directed:
-	pytest -q tb/test_core.py -k directed
+# Everything that runs on the core shares one build. RV32UI=1 adds the official programs.
+core-tests:
+	pytest -q tb/test_core.py $(if $(RV32UI),,-k "not rv32ui")
 
 test:
 	rm -rf $(filter-out build/official,$(wildcard build/*))
-	$(MAKE) -k -j$(JOBS) unit-tools $(BLOCKS:%=unit-%) directed
+	$(MAKE) -k -j$(JOBS) unit-tools $(BLOCKS:%=unit-%) core-tests
 
 # Needs a RISC-V GCC. Checks the model and the assembler against official programs and tools.
 official:
@@ -39,13 +45,18 @@ rv32ui:
 	pytest -q tb/test_core.py -k rv32ui
 
 cov:
-	python tools/merge_coverage.py
+	PYTHONPATH=.:tb:tools python tools/merge_coverage.py
 
 clean:
 	rm -rf build reports
 
-regress replay:
-	@echo "'make $@' arrives in Phase 4 (see PLAN.md)" >&2; exit 1
+# Everything, with 500 seeds. Run 'make official' first.
+regress: SEEDS = 500
+regress:
+	$(MAKE) test RV32UI=1 SEEDS=$(SEEDS)
+
+replay:
+	PIPEPROOF_SEED=$(or $(SEED),$(error usage: make replay SEED=n)) pytest -q -rP tb/test_replay.py
 
 bugs formal:
 	@echo "'make $@' arrives in Phase 5 (see PLAN.md)" >&2; exit 1

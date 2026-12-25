@@ -19,3 +19,7 @@ make lint test cov
 `setup.sh` puts everything in `.tools/` and `.venv/` inside this folder. The
 download is several hundred megabytes. `make cov` writes `reports/coverage.json`
 and annotated source.
+
+`make regress` runs 500 random programs and the official ones (run `make official`
+first; it needs a RISC-V GCC). If a random program fails, `make replay SEED=n` runs
+it again and records waveforms.

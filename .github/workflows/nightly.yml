@@ -1,0 +1,33 @@
+name: nightly
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash  # stops at a failure inside a pipe
+
+jobs:
+  random:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SEEDS: 500
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
+      - run: ./setup.sh
+      # New seeds every night. A rerun of the same night repeats its seeds.
+      - run: source env.sh && make core-tests SEEDS=$SEEDS FIRST_SEED=$((1000 + GITHUB_RUN_NUMBER * SEEDS)) | tee nightly.log
+      - name: Post the failing seeds
+        if: failure()
+        run: |
+          grep -oE '^SEED [0-9]+ FAILED.*' nightly.log | sort -u | sed "s/^/::error::commit ${GITHUB_SHA::7}: /"
+          { echo "### Failed at commit $GITHUB_SHA"; echo '```'; grep -A14 -E '^SEED [0-9]+ FAILED' nightly.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

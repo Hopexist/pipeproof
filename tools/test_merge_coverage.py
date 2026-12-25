@@ -1,6 +1,7 @@
 import pytest
 
-from merge_coverage import ROOT, summarize
+from lib.coverage import ALL_BINS, REQUIRED
+from merge_coverage import ROOT, counted, failures, functional, summarize
 
 
 def point(kind, line, count, hier="TOP.a", file="rtl/a.sv"):
@@ -39,3 +40,34 @@ def test_missed_points_are_sorted_by_line_and_use_repo_paths():
 def test_refuses_empty_or_unknown_input(text):
     with pytest.raises(ValueError):
         summarize(text)
+
+
+FULL = functional([("tb_random", dict.fromkeys(REQUIRED, 1))])
+
+
+def test_full_coverage_passes_the_gate():
+    assert failures(summarize(point("line", 1, 1) + point("toggle", 2, 0)), FULL) == []
+
+
+@pytest.mark.parametrize("kind", ["line", "branch"])
+def test_one_missed_line_or_branch_fails_the_gate(kind):
+    assert failures(summarize(point("line", 1, 1) + point(kind, 2, 0)), FULL) == ["1 line or branch points missed"]
+
+
+def test_one_missed_bin_fails_the_gate():
+    report = functional([("tb_random", dict.fromkeys(REQUIRED[1:], 1))])
+    assert report["missed"] == [REQUIRED[0]]
+    assert failures(summarize(point("line", 1, 1)), report) == ["1 functional bins missed"]
+
+
+def test_functional_report_keeps_random_programs_apart():
+    report = functional([("tb_random", {REQUIRED[0]: 2}), ("tb_core", {REQUIRED[0]: 1, REQUIRED[1]: 1})])
+    assert (report["total"]["hit"], report["random_only"]["hit"]) == (2, 1)
+    assert report["total"]["total"] == len(REQUIRED) and len(report["excluded"]) == len(ALL_BINS) - len(REQUIRED)
+    assert all(report["excluded"].values())
+
+
+def test_random_start_values_and_replays_are_not_counted():
+    assert counted(ROOT / "build/core/tb_core/seed_1/coverage.dat")
+    assert not counted(ROOT / "build/core/tb_core/seed_1_random_init/coverage.dat")
+    assert not counted(ROOT / "build/replay/tb_random/seed_1/coverage.dat")

@@ -55,6 +55,7 @@ export interface Results {
   listed: Table;
   blindFirst: Table;
   blindAfter: Table;
+  secondRound: Table;
   blockTests: Origin & { rows: Record<string, { failed: string[]; message: string }> };
 }
 

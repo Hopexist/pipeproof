@@ -66,10 +66,10 @@ def bug_table(path):
     text = path.read_text(encoding="utf-8")
     first, second = text.split("first thing to notice each bug\n")
     rows = {}
-    for line in re.findall(r"^[BX]\d\d .*", first, re.MULTILINE):
+    for line in re.findall(r"^[BXY]\d\d .*", first, re.MULTILINE):
         cells = dict(zip(SUITES, (line[5:41].strip(), line[42:82].strip(), line[83:111].strip())))
         rows[line[:3]] = {suite: {"where": cell} for suite, cell in cells.items()}
-    for line in re.findall(r"^[BX]\d\d .*", second, re.MULTILINE):
+    for line in re.findall(r"^[BXY]\d\d .*", second, re.MULTILINE):
         for suite, by in re.findall(r"(\w+): (.*?)(?: \| (?=directed: |rv32ui: )|$)", line[5:]):
             rows[line[:3]][suite]["by"] = by
     caught, total, by_random = map(int, re.search(r"caught (\d+) of (\d+), by random programs alone (\d+)", second).groups())
@@ -115,6 +115,7 @@ def main():
             "listed": bug_table(ROOT / "bugs" / "after_fix.txt"),
             "blindFirst": bug_table(ROOT / "bugs" / "blind" / "first_run.txt"),
             "blindAfter": bug_table(ROOT / "bugs" / "blind" / "after_fix.txt"),
+            "secondRound": bug_table(ROOT / "bugs" / "fresh" / "ci_run.txt"),
             "blockTests": block_tests(ROOT / "bugs" / "blind" / "block_tests.txt"),
         },
         "sources": {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "reports" / "annotated").glob("*.sv"))},

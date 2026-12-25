@@ -11,9 +11,9 @@
 | 2 | Golden model and assembler | done |
 | 3 | Working pipelined CPU with a scoreboard | done |
 | 4 | Random testing and coverage closure | done. The nightly run passed when started by hand on `main` (seeds 3000-3499); it has not run on its schedule yet |
-| 5 | Bug injection and formal | done: 12 of 12 listed bugs caught, 12 by random tests alone; both proofs pass. Blind test: 7 of 10 by the whole-core tests on the first run, 10 of 10 after broadening them. The three they missed (X01, X04, X06) were caught by the block tests |
+| 5 | Bug injection and formal | done: 12 of 12 listed bugs caught, 12 by random tests alone; both proofs pass. Blind test: 7 of 10 by the whole-core tests on the first run, 10 of 10 after broadening them. The three they missed (X01, X04, X06) were caught by the block tests. Second round: 10 of 10 new bugs by the whole-core tests on the first run, 8 by random tests alone |
 | 6 | Website running the real RTL, plain styling | done: live at <https://hopexist.github.io/pipeproof/>. On the live site at commit 89cfe34, all 34 bundled programs match the native traces and all 15 bugs are caught. Every deployment repeats that check |
-| 7 | UI/UX pass with Claude Code plugins | built, in review, not merged |
+| 7 | UI/UX pass with Claude Code plugins | done: live at <https://hopexist.github.io/pipeproof/>. The site test, keyboard, contrast and Lighthouse checks pass on the live site at commit df570ec, in Edge only. Not tested in Firefox, Safari or on a phone |
 
 ## Scope
 

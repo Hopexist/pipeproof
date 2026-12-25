@@ -112,6 +112,9 @@ try {
 
   assert((await text("main")).includes("7 of 10 by the whole-core tests on the first run"));
   console.log("\n== every bug, planted with its own button");
+  // Both first runs stay in view: the blind bugs that slipped through, and the second round.
+  for (const score of ["10 blind bugs\t7 of 10 by the whole-core tests on the first run", "Second round, 10 new bugs\t10 of 10 by the whole-core tests on the first run"])
+    assert((await text("#results")).includes(score), score);
   const { bugs } = await (await fetch(`${url}data/results.json`)).json();
   await chrome.resize(1440, 900);
   await chrome.open(url);

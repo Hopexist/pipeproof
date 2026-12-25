@@ -82,7 +82,7 @@ export function verdict(bug: Bug, results: Results, found: Catch | null, { field
 }
 
 export async function results() {
-  const { listed, blindFirst, blindAfter, blockTests, formal, coverage } = await load("results");
+  const { listed, blindFirst, blindAfter, secondRound, blockTests, formal, coverage } = await load("results");
   const from = (path: string, t: { run: string; commit: string }) => el("span", {}, file(path), ", commit ", commit(t.commit), ", ", link(t.run, "CI run"));
   const suites = (which: string, t: typeof listed) =>
     el("details", {}, el("summary", {}, `What caught each bug first: ${which}`), table(["Bug", "Random", "Directed", "rv32ui"], Object.entries(t.rows).map(([id, s]) => [id, s.random.where, s.directed.where, s.rv32ui.where])));
@@ -96,10 +96,12 @@ export async function results() {
         [`${listed.total} listed bugs`, `${listed.caught} of ${listed.total} caught, ${listed.byRandom} by random programs alone`, from("bugs/after_fix.txt", listed)],
         [`${blindFirst.total} blind bugs`, `${blindFirst.caught} of ${blindFirst.total} by the whole-core tests on the first run`, from("bugs/blind/first_run.txt", blindFirst)],
         ["The same blind bugs, after the fixes", `${blindAfter.caught} of ${blindAfter.total} by the whole-core tests`, from("bugs/blind/after_fix.txt", blindAfter)],
+        [`Second round, ${secondRound.total} new bugs`, `${secondRound.caught} of ${secondRound.total} by the whole-core tests on the first run`, from("bugs/fresh/ci_run.txt", secondRound)],
       ],
     ),
     el("p", {}, `The blind bugs were written from the RTL and the RISC-V specification alone, and committed before the tests ran on them. The original whole-core tests missed ${Object.keys(blockTests.rows).join(", ")}. The block tests, which check one module at a time, caught them.`),
-    suites("listed bugs", listed), suites("blind bugs, first run", blindFirst), suites("blind bugs, after the fixes", blindAfter),
+    el("p", {}, `Another AI session wrote the second round of bugs after seeing the RTL and the earlier bug lists, but not the testbench code. By then, the whole-core tests had been broadened to close the gaps from the first round. Random programs alone caught ${secondRound.byRandom} of ${secondRound.total}.`),
+    suites("listed bugs", listed), suites("blind bugs, first run", blindFirst), suites("blind bugs, after the fixes", blindAfter), suites("second round", secondRound),
     el("h3", {}, "Coverage"),
     el("p", {}, `Line ${total.line.percent}%, branch ${total.branch.percent}%, functional bins ${functional.total.hit} of ${functional.total.total}. From reports/coverage.json, commit `, commit(coverage.commit), "."),
     el("h3", {}, "Formal proofs"),

@@ -1,0 +1,11 @@
+--- a/rtl/alu.sv
++++ b/rtl/alu.sv
+@@ -12,7 +12,7 @@
+       ALU_SUB:  result = a - b;
+       ALU_SLL:  result = a << b[4:0];
+       ALU_SLT:  result = {31'b0, $signed(a) < $signed(b)};
+-      ALU_SLTU: result = {31'b0, a < b};
++      ALU_SLTU: result = {31'b0, a[31:1] < b[31:1]};
+       ALU_XOR:  result = a ^ b;
+       ALU_SRL:  result = a >> b[4:0];
+       ALU_SRA:  result = $signed(a) >>> b[4:0];

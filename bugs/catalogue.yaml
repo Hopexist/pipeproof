@@ -1,22 +1,29 @@
 # The 12 bugs from PLAN.md. Each patch applies to a copy of rtl/, never to rtl/ itself.
+# proof: the assertions in formal/ that may fail on it. At least one must.
 - id: B01
   title: 'Forwards a value "written" to x0'
   file: rtl/hazard_unit.sv
+  proof: [a_forward_rs1, a_forward_rs2]
 - id: B02
   title: "MEM/WB forwarding missing"
   file: rtl/hazard_unit.sv
+  proof: [a_forward_rs1, a_forward_rs2]
 - id: B03
   title: "Older value wins when both forwarding sources match"
   file: rtl/hazard_unit.sv
+  proof: [a_forward_rs1, a_forward_rs2]
 - id: B04
   title: "Load-use stall ignores rs2"
   file: rtl/hazard_unit.sv
+  proof: [a_stall]
 - id: B05
   title: "SRA shifts in zeros"
   file: rtl/alu.sv
+  proof: [a_sra]
 - id: B06
   title: "Taken branch flushes one slot instead of two"
   file: rtl/hazard_unit.sv
+  proof: [a_taken]
 - id: B07
   title: "BLTU compares as signed"
   file: rtl/branch_unit.sv

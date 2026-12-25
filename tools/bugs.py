@@ -24,6 +24,7 @@ SEEDS = int(os.environ.get("SEEDS", "500"))
 RANDOM_INIT_SEEDS = 20  # as in tb/test_core.py
 CPUS = os.cpu_count()
 SLOTS = Semaphore(CPUS)
+MIN_BY_RANDOM = {"bugs": 8}  # an exit criterion in PLAN.md
 TIMEOUT = 120  # seconds for one simulation; the longest normal one takes about 10
 
 FAILURE = re.compile(
@@ -38,8 +39,12 @@ def classify(error, log):
     """What a failed simulation means: {"outcome": caught, timeout or error, ...}."""
     if re.search(r"return code: (124|137)$", error):
         return {"outcome": "timeout", "by": f"stopped after {TIMEOUT} s"}
-    found = FAILURE.search(log)
-    if not found:
+    for found in FAILURE.finditer(log):
+        raised_in = re.findall(r'File "(.*)", line', log[: found.start()])[-1:]
+        if not (found["python"] and raised_in and raised_in[0].endswith("coverage.py")):
+            break
+        error = f"coverage bookkeeping, not a check of the CPU: {found['python']}"
+    else:
         return {"outcome": "error", "by": error}
     started, program = [*RUNNING.finditer(log, 0, found.start())][-1].groups()
     result = {"outcome": "caught", "program": program, "cycle": None}
@@ -65,16 +70,18 @@ def run_one(out, testbench, seed, random_init):
 
 
 def run_suite(out, suite):
-    """Stop at the first failure. For random programs that is the lowest failing seed."""
+    """Stop at the first catch. For random programs that is the lowest seed that catches the bug."""
     jobs = [(1, False), (1, True)]
     if suite == "random":
         jobs = [(s, False) for s in range(1, SEEDS + 1)] + [(s, True) for s in range(1, min(SEEDS, RANDOM_INIT_SEEDS) + 1)]
+    odd = None
     with ThreadPoolExecutor(CPUS) as pool:
         for i in range(0, len(jobs), CPUS):
             for result in pool.map(lambda job: run_one(out, SUITES[suite], *job), jobs[i : i + CPUS]):
-                if result:
+                if result and result["outcome"] in ("caught", "timeout"):
                     return result
-    return {"outcome": "survived", "by": f"{len(jobs)} runs passed"}
+                odd = odd or result
+    return odd or {"outcome": "survived", "by": f"{len(jobs)} runs passed"}
 
 
 def run_bug(name, patch=None):
@@ -132,8 +139,8 @@ def main(catalogue):
     reports.mkdir(exist_ok=True)
     report = {"seeds": SEEDS, "clean": clean, "bugs": [bug | {"results": r} for bug, r in zip(bugs, results)]}
     (reports / f"{folder.name}.json").write_text(json.dumps(report, indent=2) + "\n")
-    if odd or not all(caught):
-        sys.exit("not every bug was caught")
+    if odd or not all(caught) or by_random < MIN_BY_RANDOM.get(folder.name, 0):
+        sys.exit("not good enough: see the table")
 
 
 if __name__ == "__main__":

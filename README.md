@@ -29,6 +29,7 @@ There is no JavaScript imitation of the CPU.
 | Listed bugs | 12 of 12 caught, 12 by random programs alone | [bugs/after_fix.txt](bugs/after_fix.txt), commit 9182519 |
 | Blind bugs | 7 of 10 by the whole-core tests on the first run | [bugs/blind/first_run.txt](bugs/blind/first_run.txt), commit ea71166 |
 | Blind bugs, after the fixes | 10 of 10 by the whole-core tests | [bugs/blind/after_fix.txt](bugs/blind/after_fix.txt), commit 9182519 |
+| Second round | 10 of 10 by the whole-core tests on the first run | [bugs/fresh/ci_run.txt](bugs/fresh/ci_run.txt), commit 15773d4 |
 | Random programs | 500 seeds, 0 failed | [CI run](https://github.com/Hopexist/pipeproof/actions/runs/51715745187), commit 9182519 |
 | Coverage | 100% of lines and branches, 332 of 332 functional bins | the same run |
 | Formal | both proofs pass, and each of the 6 listed bugs in those two modules breaks one | the same run |
@@ -38,6 +39,11 @@ committed before the tests ran on them. The original whole-core tests missed thr
 them: X01, X04 and X06. The block tests, which check one module at a time, caught all
 three ([output](bugs/blind/block_tests.txt)). The whole-core tests were then broadened,
 and now catch them as well.
+
+The second round is 10 new bugs, planted after that broadening. Another AI session
+wrote them after seeing the RTL and the earlier bug lists, but not the testbench code.
+Random programs alone caught 8 of the 10. The run matches the one that came with the
+bugs ([first_run.txt](bugs/fresh/first_run.txt)) in everything but its running time.
 
 Coverage changes a little with every commit. The [Results](https://hopexist.github.io/pipeproof/#results)
 page always shows the numbers of the deployed commit, taken from its own reports.
@@ -85,7 +91,7 @@ The download is several hundred megabytes. With a RISC-V GCC installed you can a
 ```bash
 make official            # build the official rv32ui programs
 make regress             # everything, with 500 random programs
-make bugs                # plant the 12 listed bugs; CATALOGUE=bugs/blind for the blind ones
+make bugs                # plant the 12 listed bugs; CATALOGUE=bugs/blind or bugs/fresh for the others
 ```
 
 If a random program fails, the output shows its seed, and `make replay SEED=n` runs it

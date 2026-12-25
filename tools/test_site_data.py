@@ -1,9 +1,12 @@
+import re
+
 import pytest
 
 from asm import assemble
 from site_data import ROOT, block_tests, bug_table, bugs, reads
 
 BLIND = ROOT / "bugs" / "blind"
+FRESH = ROOT / "bugs" / "fresh"
 
 
 def test_the_site_plants_fifteen_bugs():
@@ -34,13 +37,26 @@ def test_a_directed_program_now_catches_each_survivor():
     assert where == {"X01": "far_branch", "X04": "branch_not_taken_misaligned", "X06": "illegal_slli"}
 
 
+def test_second_round_matches_the_run_that_came_with_the_bugs():
+    table = bug_table(FRESH / "ci_run.txt")
+    assert (table["caught"], table["total"], table["byRandom"], table["commit"]) == (10, 10, 8, "15773d4")
+    # Same bugs, suites, seeds, cycles and messages. Only the running time may differ.
+    ours, theirs = (
+        [line.rstrip() for line in (FRESH / name).read_text(encoding="utf-8").splitlines() if re.match(r"Y\d\d |caught ", line)]
+        for name in ("ci_run.txt", "first_run.txt")
+    )
+    assert len(ours) == 21 and ours == theirs
+
+
 def test_readme_shows_the_recorded_scores():
-    listed, first, after = (bug_table(ROOT / "bugs" / name) for name in ("after_fix.txt", "blind/first_run.txt", "blind/after_fix.txt"))
+    names = ("after_fix.txt", "blind/first_run.txt", "blind/after_fix.txt", "fresh/ci_run.txt")
+    listed, first, after, second = (bug_table(ROOT / "bugs" / name) for name in names)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for row, table in (
         ("| Listed bugs | {caught} of {total} caught, {byRandom} by random programs alone |", listed),
         ("| Blind bugs | {caught} of {total} by the whole-core tests on the first run |", first),
         ("| Blind bugs, after the fixes | {caught} of {total} by the whole-core tests |", after),
+        ("| Second round | {caught} of {total} by the whole-core tests on the first run |", second),
     ):
         lines = [line for line in readme.splitlines() if line.startswith(row.format(**table))]
         assert len(lines) == 1 and lines[0].endswith(f"commit {table['commit']} |")

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from asm import ABI_NAMES, assemble
 from lib.coverage import REQUIRED
-from model.isa import BRANCHES, CORNERS, LOADS, MASK32, STORES, signed
+from model.isa import BRANCHES, CORNERS, INSTRUCTIONS, LOADS, MASK32, STORES, decode, immediate, signed
 from model.rv32i import ACCESS_BYTES, IMMEDIATE_OPERATIONS, OPERATIONS
 
 PAGE = 4096
@@ -56,9 +56,9 @@ class _Generator:
         self.emit(f"lui {BASE}, {self.base >> 12}")
         for register in self.pool:
             self.emit(f"addi {register}, zero, {self.imm()}")
-        blocks = [self.pair, self.simple, self.forward_branch, self.loop, self.double_write, self.load_store, self.corner]
+        blocks = [self.pair, self.simple, self.forward_branch, self.loop, self.double_write, self.load_store, self.corner, self.wild_branch]
         for _ in range(self.rng.randint(40, 60)):
-            self.rng.choices(blocks, [20, 4, 3, 2, 2, 1, 2])[0]()
+            self.rng.choices(blocks, [20, 4, 3, 2, 2, 1, 2, 1])[0]()
         end = self.trap()
         for register in self.rng.sample(self.pool, 2):  # younger than the trap: must have no effect
             self.emit(f"addi {register}, {register}, 1")
@@ -160,6 +160,19 @@ class _Generator:
         b = b or (a if self.rng.random() < 0.2 else self.source())
         self.emit(f"{self.rng.choice(BRANCH_OPS)} {a}, {b}, {target}")
 
+    def raw(self, name, register=None):
+        """The instruction with random operand bits. The assembler refuses some legal offsets."""
+        _, mask, match = INSTRUCTIONS[name]
+        word = match | self.rng.getrandbits(32) & ~mask
+        if register:  # as rs1 and as rs2
+            number = ABI_NAMES.split().index(register)
+            word = word & ~(0x3FF << 15) | number << 15 | number << 20
+        return word
+
+    def wild_branch(self):
+        """A branch that is never taken, to anywhere: its target must not matter."""
+        self.emit(f".word {self.raw(self.rng.choice(['bne', 'blt', 'bltu']), self.source()):#x}")
+
     def forward_branch(self, a=None, b=None):
         target = self.label()
         self.branch(target, a, b)
@@ -252,18 +265,38 @@ class _Generator:
 
     def trap(self):
         """End the program, and return the address of the instruction that traps."""
-        kind = self.rng.choices(["ecall", "ebreak", "illegal", "load", "store", "jal", "jalr", "branch"], [5, 1, 1, 1, 1, 1, 1, 1])[0]
+        kind = self.rng.choices(["ecall", "ebreak", "illegal", "load", "store", "leave", "jalr"], [5, 1, 2, 1, 1, 4, 1])[0]
         end = self.pc
         if kind in ("ecall", "ebreak"):
             self.emit(kind)
         elif kind == "illegal":
-            self.emit(".word 0xffffffff")
+            self.emit(f".word {self.illegal():#x}")
         elif kind in ("load", "store"):
             op = self.rng.choice(["lh", "lhu", "lw"] if kind == "load" else ["sh", "sw"])
             self.emit(f"{op} {self.pick()}, {self.address(op) + 1}({BASE})")
         elif kind == "jalr":
             self.emit(f"jalr {self.pick()}, {end + 10}(zero)" if end + 10 < 2048 else "ecall")
-        else:  # a target halfway into an instruction, which the assembler refuses to write
-            word = 0x00A0_006F if kind == "jal" else 0x0000_0563
-            self.emit(f".word {word:#x}")
+        else:
+            end = self.leave()
         return end
+
+    def illegal(self):
+        """A legal instruction with one fixed bit flipped, or any word at all."""
+        while True:
+            _, mask, _ = INSTRUCTIONS[name := self.rng.choice(sorted(INSTRUCTIONS))]
+            word = self.raw(name) ^ 1 << self.rng.choice([bit for bit in range(32) if mask >> bit & 1])
+            word = self.rng.choice([word, word, self.rng.getrandbits(32)])
+            if decode(word) is None:
+                return word
+
+    def leave(self):
+        """Jump out of the program, using any offset. The target traps, or the jump if it is misaligned."""
+        name = self.rng.choice(["jal", "beq", "bge", "bgeu"])
+        while True:
+            word = self.raw(name, None if name == "jal" else self.source())
+            target = (self.pc + immediate(word, "J" if name == "jal" else "B")) & MASK32
+            if target >= self.pc + 20:  # past the four instructions after this one
+                break
+        trapping = self.pc if target % 4 else target
+        self.emit(f".word {word:#x}")
+        return trapping

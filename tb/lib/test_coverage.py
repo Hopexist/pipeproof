@@ -146,3 +146,16 @@ def test_alu_data_corners():
         "sra a=negative b=31",
         "slt a=negative b=negative",
     }
+
+
+def test_far_and_misaligned_control_transfers():
+    def b(match, offset):
+        return f".word {match | (offset >> 11 & 1) << 7 | (offset >> 1 & 15) << 8 | (offset >> 5 & 63) << 25 | (offset >> 12 & 1) << 31:#x}"
+
+    bins = {"branch not taken, misaligned target", "branch taken over more than 2 KiB", "jal over more than 512 KiB"}
+    bne, beq = 0x1063, 0x0063  # of x0 and x0
+    assert bins & group(collect(b(bne, 6)), "control") == {"branch not taken, misaligned target"}
+    assert bins & group(collect(b(bne, 2048)), "control") == set()
+    assert bins & group(collect(b(beq, 2048)), "control") == {"branch taken over more than 2 KiB"}
+    assert bins & group(collect(b(beq, 2046)), "control") == set()  # misaligned, so it traps
+    assert bins & group(collect(".word 0x8000006f"), "control") == {"jal over more than 512 KiB"}

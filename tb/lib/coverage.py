@@ -32,6 +32,9 @@ def _all_bins():
         yield from (f"forwarding {operand} from {s}, {p}" for s, p in product(["ex_mem", "mem_wb"], PRODUCERS))
     for name, taken, direction in product(sorted(BRANCHES), ["taken", "not taken"], ["forward", "backward"]):
         yield f"control {name} {taken} {direction}"
+    yield "control branch not taken, misaligned target"
+    yield "control branch taken over more than 2 KiB"
+    yield "control jal over more than 512 KiB"
     yield "interaction load-use stall feeding a branch"
     yield "interaction branch in a flushed slot"
     yield "interaction store right after a load of the same address"
@@ -150,8 +153,15 @@ class Collector:
             taken = "taken" if pipe.ex_taken else "not taken"
             direction = "backward" if signed(immediate(record.insn, "B")) < 0 else "forward"
             self._hit(f"control {name} {taken} {direction}")
+            offset = signed(immediate(record.insn, "B"))
+            if not pipe.ex_taken and offset % 4:
+                self._hit("control branch not taken, misaligned target")
+            if pipe.ex_taken and not -2048 <= offset < 2048:
+                self._hit("control branch taken over more than 2 KiB")
             if cycle - 4 in self._stalls and cycle - 3 not in self._ex:
                 self._hit("interaction load-use stall feeding a branch")
+        elif name == "jal" and not -(1 << 19) <= signed(immediate(record.insn, "J")) < 1 << 19:
+            self._hit("control jal over more than 512 KiB")
         elif name in STORES and previous and previous.mem_rmask & record.mem_wmask:
             if previous.mem_addr == record.mem_addr:
                 self._hit("interaction store right after a load of the same address")

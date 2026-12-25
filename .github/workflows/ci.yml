@@ -63,6 +63,10 @@ jobs:
 
   bugs:
     if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        catalogue: [bugs, bugs/blind]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -75,9 +79,9 @@ jobs:
           key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
       - run: ./setup.sh
       - run: source env.sh && make official
-      - run: source env.sh && make bugs
+      - run: source env.sh && make bugs CATALOGUE=${{ matrix.catalogue }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: bugs
+          name: bugs-${{ strategy.job-index }}
           path: reports/

@@ -1,0 +1,16 @@
+The three blind bugs that survived the first run are testbench gaps, not harmless changes.
+Each program below passes on the unmodified core and fails on the buggy one, compared with the
+golden model. Recorded from https://github.com/Hopexist/pipeproof/actions/runs/51697056808
+
+X01  beq zero, zero, .+2404              cycle 5: wrong next_pc
+     expected next_pc=0x964              actual next_pc=0x164
+X04  .word 0x00001363                    cycle 5: wrong next_pc, trap
+     (bne zero, zero, .+6: not taken)
+     expected next_pc=0x4 trap=0         actual next_pc=0x0 trap=1
+X06  addi a0, zero, 1                    cycle 6: wrong next_pc, rd_addr, rd_wdata, trap
+     .word 0x02051513
+     (slli with bit 25 set: illegal)
+     expected next_pc=0x4 trap=1         actual next_pc=0x8 rd_addr=10 rd_wdata=1 trap=0
+
+The block tests (make unit) already failed on all three: tb_imm_gen, tb_branch_unit, tb_decoder.
+make bugs runs only the whole-core tests, and those had the gap.

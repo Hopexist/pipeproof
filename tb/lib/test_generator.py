@@ -70,10 +70,10 @@ def test_programs_end_in_every_kind_of_trap():
 
 def test_younger_instructions_with_side_effects_follow_every_trap():
     for seed in SEEDS:
-        program, _ = trace(seed)
-        if program.end // 4 >= len(program.words):
-            continue  # a jump out of the program: nothing follows the trap
-        after = {decode(word) for word in program.words[program.end // 4 + 1 :]}
+        program, records = trace(seed)
+        # The last instruction inside the program: the one that traps, or the jump out to it.
+        last = next(r.pc for r in reversed(records) if r.pc // 4 < len(program.words))
+        after = {decode(word) for word in program.words[last // 4 + 1 :]}
         assert "sw" in after and "addi" in after, seed
 
 

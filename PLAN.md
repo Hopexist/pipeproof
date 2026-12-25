@@ -10,8 +10,8 @@
 | 1 | Verified building blocks | done |
 | 2 | Golden model and assembler | done |
 | 3 | Working pipelined CPU with a scoreboard | done |
-| 4 | Random testing and coverage closure | done, except that the nightly run is set up but has not run on its schedule yet (it needs to be on `main`) |
-| 5 | Bug injection and formal | not started |
+| 4 | Random testing and coverage closure | done. The nightly run passed when started by hand on `main` (seeds 3000-3499); it has not run on its schedule yet |
+| 5 | Bug injection and formal | done: 12 of 12 listed bugs caught, 12 by random tests alone; both proofs pass. Blind test: 7 of 10 on the first run, 10 of 10 after broadening the tests |
 | 6 | Website running the real RTL, plain styling | not started |
 | 7 | UI/UX pass with Claude Code plugins | not started |
 

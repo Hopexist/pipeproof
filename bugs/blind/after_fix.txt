@@ -1,6 +1,6 @@
 The 10 blind bugs after the tests were broadened (generator offsets and illegal words, encoding sweep).
 https://github.com/Hopexist/pipeproof/actions/runs/51697491059 (commit aecc9ad, before
-far_branch.s and far_jump.s; its 20-seed coverage gate failed, which is why those two were added)
+far_branch.s and far_jump.s; its 20-seed coverage gate failed, which is why those two were added, with store_own_address.s)
 
      random                               directed                                 rv32ui                       bug
 X01  seed 79, cycle 201                   SURVIVED                                 SURVIVED                     The B-type immediate fills bit 11 with the sign bit instead of instruction bit 7.

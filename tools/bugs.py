@@ -123,6 +123,7 @@ def main(catalogue):
         results = list(pool.map(lambda bug: run_bug(bug["id"], folder / f"{bug['id']}.patch"), bugs))
     minutes = (time.monotonic() - start) / 60
 
+    print("\nWhole-core tests only. SURVIVED says nothing about the block tests in 'make unit'.")
     print(f"\n{'':4} {'random':36} {'directed':40} {'rv32ui':28} bug")
     for bug, suites in zip(bugs, results):
         print(f"{bug['id']:4} {cell(suites['random']):36} {cell(suites['directed']):40} {cell(suites['rv32ui']):28} {bug['title']}")

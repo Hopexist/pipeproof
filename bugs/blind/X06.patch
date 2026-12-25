@@ -1,0 +1,11 @@
+--- a/rtl/decoder.sv
++++ b/rtl/decoder.sv
+@@ -79,7 +79,7 @@
+       end
+       OPC_OP_IMM: begin
+         unique case (funct3)
+-          F3_SLL:     legal = funct7 == F7_BASE;
++          F3_SLL:     legal = funct7[6:1] == F7_BASE[6:1];
+           F3_SRL_SRA: legal = funct7 inside {F7_BASE, F7_ALT};
+           default:    legal = 1'b1;
+         endcase

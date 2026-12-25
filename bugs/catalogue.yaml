@@ -1,0 +1,44 @@
+# The 12 bugs from PLAN.md. Each patch applies to a copy of rtl/, never to rtl/ itself.
+# proof: the assertions in formal/ that may fail on it. At least one must.
+- id: B01
+  title: 'Forwards a value "written" to x0'
+  file: rtl/hazard_unit.sv
+  proof: [a_forward_rs1, a_forward_rs2]
+- id: B02
+  title: "MEM/WB forwarding missing"
+  file: rtl/hazard_unit.sv
+  proof: [a_forward_rs1, a_forward_rs2]
+- id: B03
+  title: "Older value wins when both forwarding sources match"
+  file: rtl/hazard_unit.sv
+  proof: [a_forward_rs1, a_forward_rs2]
+- id: B04
+  title: "Load-use stall ignores rs2"
+  file: rtl/hazard_unit.sv
+  proof: [a_stall, a_wait]
+- id: B05
+  title: "SRA shifts in zeros"
+  file: rtl/alu.sv
+  proof: [a_sra]
+- id: B06
+  title: "Taken branch flushes one slot instead of two"
+  file: rtl/hazard_unit.sv
+  proof: [a_taken]
+- id: B07
+  title: "BLTU compares as signed"
+  file: rtl/branch_unit.sv
+- id: B08
+  title: "LB zero-extends"
+  file: rtl/load_store_unit.sv
+- id: B09
+  title: "SLTIU immediate is zero-extended before comparing"
+  file: rtl/core.sv
+- id: B10
+  title: "JALR leaves bit 0 of the target set"
+  file: rtl/branch_unit.sv
+- id: B11
+  title: "Store data is not forwarded"
+  file: rtl/core.sv
+- id: B12
+  title: "Register file misses a same-cycle write and read"
+  file: rtl/regfile.sv

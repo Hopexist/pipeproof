@@ -1,0 +1,11 @@
+--- a/rtl/core.sv
++++ b/rtl/core.sv
+@@ -159,7 +159,7 @@
+       A_ZERO:  ex_alu_a = '0;
+       default: ex_alu_a = ex_rs1_value;
+     endcase
+-    ex_alu_b = ex_alu_b_imm ? ex_imm : ex_rs2_value;
++    ex_alu_b = !ex_alu_b_imm ? ex_rs2_value : ex_alu_op == ALU_SLTU ? {20'b0, ex_imm[11:0]} : ex_imm;
+   end
+ 
+   alu alu_i (

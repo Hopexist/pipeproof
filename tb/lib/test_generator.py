@@ -70,6 +70,29 @@ def test_programs_end_in_every_kind_of_trap():
 
 def test_younger_instructions_with_side_effects_follow_every_trap():
     for seed in SEEDS:
-        program, _ = trace(seed)
-        after = {decode(word) for word in program.words[program.end // 4 + 1 :]}
+        program, records = trace(seed)
+        # The last instruction inside the program: the one that traps, or the jump out to it.
+        last = next(r.pc for r in reversed(records) if r.pc // 4 < len(program.words))
+        after = {decode(word) for word in program.words[last // 4 + 1 :]}
         assert "sw" in after and "addi" in after, seed
+
+
+def test_branches_and_jumps_use_the_whole_offset_range():
+    seen = Counter()
+    for seed in SEEDS:
+        for r in trace(seed)[1]:
+            name = decode(r.insn)
+            if name in BRANCHES or name == "jal":
+                kind, reach = ("B", 2048) if name in BRANCHES else ("J", 1 << 19)
+                offset = signed(immediate(r.insn, kind))
+                taken = r.trap or r.next_pc != r.pc + 4
+                seen[kind, taken, "misaligned" if offset % 4 else "aligned", not -reach <= offset < reach] += 1
+    wanted = {("B", taken, a, far) for taken in (True, False) for a in ("aligned", "misaligned") for far in (True, False)}
+    wanted |= {("J", True, a, far) for a in ("aligned", "misaligned") for far in (True, False)}
+    assert wanted <= seen.keys(), wanted - seen.keys()
+
+
+def test_illegal_endings_come_from_all_over_the_encoding_space():
+    illegal = {r.insn for seed in SEEDS for r in trace(seed)[1] if decode(r.insn) is None and r.insn}
+    near = {w for w in illegal if any(decode(w ^ 1 << bit) for bit in range(32))}
+    assert len(illegal) >= 15 and len(near) >= 10 and len({w & 0x7F for w in near}) >= 6

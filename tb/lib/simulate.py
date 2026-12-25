@@ -9,21 +9,22 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SEED = int(os.environ.get("PIPEPROOF_SEED", "1"))
 
 
-def core_sources():
-    package = ROOT / "rtl" / "rv32_pkg.sv"
-    return [package, *sorted(set((ROOT / "rtl").glob("*.sv")) - {package}), ROOT / "tb" / "core_sva.sv"]
+def core_sources(rtl=ROOT / "rtl"):
+    package = rtl / "rv32_pkg.sv"
+    return [package, *sorted(set(rtl.glob("*.sv")) - {package}), ROOT / "tb" / "core_sva.sv"]
 
 
-def build(top, sources, out=None, waves=False):
+def build(top, sources, out=None, waves=False, bug=False):
+    """bug: the RTL has a planted bug. Collect no coverage, and let lint only warn."""
     out = ROOT / "build" / (out or top)
-    if "rst_n" in (ROOT / "rtl" / f"{top}.sv").read_text():
+    if not bug and "rst_n" in (ROOT / "rtl" / f"{top}.sv").read_text():
         sources = [*sources, ROOT / "tb" / "coverage_start.sv"]
     get_runner("verilator").build(
         sources=sources,
         hdl_toplevel=top,
         build_dir=out,
         defines={"TOP": top},
-        build_args=["--coverage", "--assert", "-Wall", "--x-initial", "unique", "-CFLAGS", "-O0"]
+        build_args=["-Wno-fatal" if bug else "--coverage", "--assert", "-Wall", "--x-initial", "unique", "-CFLAGS", "-O0"]
         + (["--trace-fst", "--trace-structs"] if waves else []),
         waves=waves,
         timescale=("1ns", "1ps"),

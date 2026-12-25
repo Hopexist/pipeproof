@@ -1,3 +1,5 @@
+import os
+import random
 import re
 from pathlib import Path
 
@@ -6,6 +8,7 @@ from cocotb import Param
 
 from asm import assemble
 from lib.core_driver import run_program
+from model.isa import INSTRUCTIONS, decode
 
 PROGRAMS = Path(__file__).resolve().parent.parent / "programs"
 
@@ -41,3 +44,19 @@ async def padded_with_nops(dut, name):
     nop = assemble("nop")
     board = await run_program(dut, [w for word in words for w in [word, *nop * 3]])
     report(f"{name + ' (padded)':24} {board.retired:3} retired in {board.cycles:3} cycles")
+
+
+def one_bit_from_legal():
+    """Every instruction with each fixed bit of its encoding flipped, if that gives an illegal word."""
+    rng, words = random.Random(int(os.environ["PIPEPROOF_SEED"])), {}
+    for name, (_, mask, match) in INSTRUCTIONS.items():
+        for bit in (bit for bit in range(32) if mask >> bit & 1):
+            tries = [(match | rng.getrandbits(32) & ~mask) ^ 1 << bit for _ in range(20)]
+            words |= {f"{name}_bit_{bit}": word for word in tries if decode(word) is None}
+    return words
+
+
+@cocotb.test()
+@cocotb.parametrize(word=[Param(word, name) for name, word in one_bit_from_legal().items()])
+async def illegal(dut, word):
+    await run_program(dut, [*assemble("addi a0, zero, 1"), word, *assemble("addi a0, zero, 2\nsw a0, 0(zero)\necall")])

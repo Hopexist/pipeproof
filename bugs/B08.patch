@@ -1,0 +1,11 @@
+--- a/rtl/load_store_unit.sv
++++ b/rtl/load_store_unit.sv
+@@ -36,7 +36,7 @@
+ 
+   always_comb begin
+     unique case (op)
+-      MEM_B:   load_data = {{24{shifted[7]}}, shifted[7:0]};
++      MEM_B:   load_data = {24'b0, shifted[7:0]};
+       MEM_H:   load_data = {{16{shifted[15]}}, shifted[15:0]};
+       MEM_W:   load_data = shifted;
+       MEM_BU:  load_data = {24'b0, shifted[7:0]};

@@ -1,0 +1,11 @@
+--- a/rtl/core.sv
++++ b/rtl/core.sv
+@@ -245,7 +245,7 @@
+     wb_pc        <= mem_pc;
+     wb_insn      <= mem_insn;
+     wb_next_pc   <= mem_trap ? mem_pc : mem_next_pc;
+-    wb_rd        <= mem_trap ? '0 : mem_rd;
++    wb_rd        <= mem_early_trap ? '0 : mem_rd;
+     wb_wdata     <= mem_is_load ? mem_load_data : mem_result;
+     wb_mem_addr  <= mem_lanes == '0 ? '0 : dmem_addr;
+     wb_mem_rmask <= dmem_rmask;

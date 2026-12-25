@@ -31,6 +31,7 @@ jobs:
       - run: source env.sh && make lint
       - run: source env.sh && make test
       - run: source env.sh && make cov
+      - run: source env.sh && make formal
       - uses: actions/upload-artifact@v7
         with:
           name: reports
@@ -59,3 +60,28 @@ jobs:
             build/official/rv32ui/*.text
             build/official/rv32ui/*.data
             build/official/directed/*.text
+
+  bugs:
+    if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        catalogue: [bugs, bugs/blind]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-riscv64-unknown-elf
+        timeout-minutes: 3
+      - uses: actions/cache/restore@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('setup.sh') }}
+      - run: ./setup.sh
+      - run: source env.sh && make official
+      - run: source env.sh && make bugs CATALOGUE=${{ matrix.catalogue }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bugs-${{ strategy.job-index }}
+          path: reports/

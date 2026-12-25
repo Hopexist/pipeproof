@@ -71,3 +71,4 @@ def test_random_start_values_and_replays_are_not_counted():
     assert counted(ROOT / "build/core/tb_core/seed_1/coverage.dat")
     assert not counted(ROOT / "build/core/tb_core/seed_1_random_init/coverage.dat")
     assert not counted(ROOT / "build/replay/tb_random/seed_1/coverage.dat")
+    assert not counted(ROOT / "build/bugs/B01/tb_random/seed_1/functional.jsonl")

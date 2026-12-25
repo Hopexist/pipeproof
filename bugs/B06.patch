@@ -1,0 +1,10 @@
+--- a/rtl/hazard_unit.sv
++++ b/rtl/hazard_unit.sv
+@@ -43,6 +43,6 @@
+   // A flush wins over a stall: the stalled instruction is being discarded.
+   assign stall_if_id = load_use && !redirect && !trap;
+   assign flush_id    = redirect || trap;
+-  assign flush_ex    = redirect || trap || load_use;
++  assign flush_ex    = trap || load_use;
+   assign flush_mem   = trap;
+ endmodule

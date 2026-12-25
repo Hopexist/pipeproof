@@ -1,0 +1,19 @@
+--- a/rtl/hazard_unit.sv
++++ b/rtl/hazard_unit.sv
+@@ -31,12 +31,12 @@
+ 
+   // The younger result in MEM wins over WB. x0 is never forwarded.
+   always_comb begin
+-    if (mem_valid && mem_rd != '0 && mem_rd == ex_rs1)    ex_fwd_rs1 = FWD_MEM;
+-    else if (wb_valid && wb_rd != '0 && wb_rd == ex_rs1)  ex_fwd_rs1 = FWD_WB;
++    if (wb_valid && wb_rd != '0 && wb_rd == ex_rs1)         ex_fwd_rs1 = FWD_WB;
++    else if (mem_valid && mem_rd != '0 && mem_rd == ex_rs1) ex_fwd_rs1 = FWD_MEM;
+     else                                                  ex_fwd_rs1 = FWD_NONE;
+ 
+-    if (mem_valid && mem_rd != '0 && mem_rd == ex_rs2)    ex_fwd_rs2 = FWD_MEM;
+-    else if (wb_valid && wb_rd != '0 && wb_rd == ex_rs2)  ex_fwd_rs2 = FWD_WB;
++    if (wb_valid && wb_rd != '0 && wb_rd == ex_rs2)         ex_fwd_rs2 = FWD_WB;
++    else if (mem_valid && mem_rd != '0 && mem_rd == ex_rs2) ex_fwd_rs2 = FWD_MEM;
+     else                                                  ex_fwd_rs2 = FWD_NONE;
+   end
+ 

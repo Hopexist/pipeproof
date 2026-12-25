@@ -1,0 +1,11 @@
+--- a/rtl/load_store_unit.sv
++++ b/rtl/load_store_unit.sv
+@@ -21,7 +21,7 @@
+   always_comb begin
+     unique case (op)
+       MEM_B, MEM_BU: {lanes, unaligned} = {4'b0001, 1'b0};
+-      MEM_H, MEM_HU: {lanes, unaligned} = {4'b0011, addr[0]};
++      MEM_H, MEM_HU: {lanes, unaligned} = {4'b0011, addr[1:0] == 2'b11};
+       MEM_W:         {lanes, unaligned} = {4'b1111, addr[1:0] != 2'b00};
+       default:       {lanes, unaligned} = '0;
+     endcase
